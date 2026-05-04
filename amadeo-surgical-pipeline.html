@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amadeo Surgical Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root {
+  --navy: #08141f;
+  --navy2: #0f2133;
+  --navy3: #162d42;
+  --gold: #c8a84b;
+  --gold2: #e2c878;
+  --gold3: #f0dfa0;
+  --cream: #f8f4ec;
+  --muted: #5a7a94;
+  --border: rgba(200,168,75,0.18);
+  --border2: rgba(255,255,255,0.06);
+  --s1: #1a4a6e; --s1t: #5bc4f5;
+  --s2: #1a3d5c; --s2t: #64b5f6;
+  --s3: #1a3350; --s3t: #81c784;
+  --s4: #1a2d44; --s4t: #ffb74d;
+  --s5: #162840; --s5t: #ce93d8;
+  --s6: #122038; --s6t: #f48fb1;
+  --s7: #0e1830; --s7t: #a5d6a7;
+  --red: #c0392b; --green: #1e8449; --amber: #d68910;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Outfit',sans-serif; background:var(--navy); color:var(--cream); min-height:100vh; overflow-x:hidden; }
+
+/* ── TOP BAR ── */
+.topbar {
+  background: linear-gradient(90deg, var(--navy) 0%, var(--navy2) 60%, #0d1e30 100%);
+  border-bottom: 1px solid var(--gold);
+  padding: 0 28px;
+  height: 58px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top:0; z-index:200;
+}
+.topbar-brand { display:flex; align-items:center; gap:14px; }
+.brand-icon {
+  width:36px; height:36px; background: linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:8px; display:flex; align-items:center; justify-content:center;
+  font-size:1rem;
+}
+.brand-text h1 { font-family:'Cormorant Garamond',serif; font-size:1.05rem; color:var(--gold2); line-height:1; }
+.brand-text p { font-size:0.6rem; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-top:1px; }
+.topbar-actions { display:flex; gap:10px; align-items:center; }
+.btn {
+  padding:7px 16px; border-radius:6px; font-size:0.75rem; font-weight:600;
+  cursor:pointer; border:none; font-family:'Outfit',sans-serif; transition:all .15s;
+  letter-spacing:0.3px;
+}
+.btn-gold { background:var(--gold); color:var(--navy); }
+.btn-gold:hover { background:var(--gold2); }
+.btn-outline { background:transparent; color:var(--gold); border:1px solid var(--border); }
+.btn-outline:hover { background:rgba(200,168,75,0.08); }
+.btn-ghost { background:rgba(255,255,255,0.05); color:#aac; border:1px solid var(--border2); }
+.btn-ghost:hover { background:rgba(255,255,255,0.09); }
+
+/* ── TABS ── */
+.tabs {
+  display:flex; gap:0; background:var(--navy2); border-bottom:1px solid var(--border);
+  padding: 0 28px;
+}
+.tab {
+  padding:10px 20px; font-size:0.78rem; font-weight:500; color:var(--muted);
+  cursor:pointer; border-bottom:2px solid transparent; transition:all .15s;
+  letter-spacing:0.3px;
+}
+.tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+.tab:hover:not(.active) { color:var(--cream); }
+
+/* ── SUMMARY BAR ── */
+.summary-bar {
+  display:flex; gap:0; background:var(--navy2); border-bottom:1px solid var(--border2);
+  padding: 0 28px; overflow-x:auto;
+}
+.sum-item {
+  padding: 10px 20px; text-align:center; border-right:1px solid var(--border2);
+  min-width:120px; flex-shrink:0;
+}
+.sum-item:last-child { border-right:none; }
+.sum-num { font-family:'Cormorant Garamond',serif; font-size:1.4rem; color:var(--gold2); font-weight:700; }
+.sum-label { font-size:0.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:1px; }
+
+/* ── VIEWS ── */
+.view { display:none; padding:20px 28px; }
+.view.active { display:block; }
+
+/* ── PIPELINE KANBAN ── */
+.kanban-scroll { overflow-x:auto; padding-bottom:12px; }
+.kanban {
+  display:flex; gap:14px; min-width:max-content; padding-bottom:4px;
+}
+.stage-col {
+  width:240px; flex-shrink:0;
+  background:var(--navy2); border:1px solid var(--border2);
+  border-radius:10px; overflow:hidden;
+}
+.stage-header {
+  padding:12px 14px; display:flex; align-items:center; gap:8px;
+  border-bottom:1px solid var(--border2); position:sticky; top:0;
+}
+.stage-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+.stage-name { font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; flex:1; }
+.stage-count {
+  background:rgba(255,255,255,0.07); color:var(--muted);
+  border-radius:10px; padding:2px 8px; font-size:0.65rem; font-weight:700;
+}
+.stage-cards { padding:10px; min-height:120px; display:flex; flex-direction:column; gap:8px; }
+.stage-cards.drag-over { background:rgba(200,168,75,0.04); border-radius:6px; }
+
+/* PATIENT CARD */
+.pcard {
+  background:var(--navy3); border:1px solid var(--border2);
+  border-radius:8px; padding:12px; cursor:pointer;
+  transition:all .18s; position:relative; overflow:hidden;
+}
+.pcard::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+}
+.pcard:hover { border-color:var(--gold); transform:translateY(-1px); box-shadow:0 4px 16px rgba(0,0,0,0.4); }
+.pcard-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+.pcard-name { font-size:0.82rem; font-weight:600; color:var(--cream); }
+.pcard-id { font-size:0.6rem; color:var(--muted); margin-top:1px; }
+.pcard-proc { font-size:0.72rem; color:var(--gold3); margin-bottom:6px; line-height:1.35; }
+.pcard-meta { display:flex; gap:6px; flex-wrap:wrap; }
+.tag {
+  padding:2px 7px; border-radius:10px; font-size:0.6rem; font-weight:600;
+  letter-spacing:0.3px; text-transform:uppercase;
+}
+.tag-ins { background:rgba(100,181,246,0.12); color:#90caf9; border:1px solid rgba(100,181,246,0.2); }
+.tag-self { background:rgba(255,183,77,0.12); color:#ffd54f; border:1px solid rgba(255,183,77,0.2); }
+.tag-ref { background:rgba(165,214,167,0.12); color:#a5d6a7; border:1px solid rgba(165,214,167,0.2); }
+.tag-urgent { background:rgba(239,83,80,0.15); color:#ef9a9a; border:1px solid rgba(239,83,80,0.25); }
+.pcard-days {
+  margin-top:8px; padding-top:8px; border-top:1px solid var(--border2);
+  font-size:0.62rem; color:var(--muted); display:flex; justify-content:space-between;
+}
+.pcard-days span { color:var(--gold); font-weight:600; }
+.flag-red .pcard-days span { color:#ef9a9a; }
+
+/* priority border color */
+.pcard[data-urgency="urgent"]::before { background:var(--red); }
+.pcard[data-urgency="normal"]::before { background:var(--gold); }
+.pcard[data-urgency="elective"]::before { background:var(--muted); }
+
+/* ── MODAL ── */
+.overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(8,20,31,0.85); z-index:500; backdrop-filter:blur(4px);
+  align-items:center; justify-content:center; padding:20px;
+}
+.overlay.open { display:flex; }
+.modal {
+  background:var(--navy2); border:1px solid var(--gold);
+  border-radius:14px; width:100%; max-width:620px; max-height:90vh;
+  overflow-y:auto; animation:modalIn .2s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:none} }
+.modal-header {
+  padding:20px 24px 16px; border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; align-items:flex-start;
+  position:sticky; top:0; background:var(--navy2); z-index:10;
+}
+.modal-title { font-family:'Cormorant Garamond',serif; font-size:1.2rem; color:var(--gold2); }
+.modal-sub { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+.modal-close {
+  width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.06);
+  border:none;color:var(--muted);cursor:pointer;font-size:0.9rem;
+  display:flex;align-items:center;justify-content:center; transition:.15s;
+}
+.modal-close:hover { background:rgba(255,255,255,0.12); color:var(--cream); }
+.modal-body { padding:20px 24px; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+.field-row.full { grid-template-columns:1fr; }
+.field { display:flex; flex-direction:column; gap:4px; }
+.field label { font-size:0.65rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:600; }
+.field input, .field select, .field textarea {
+  background:var(--navy3); border:1px solid var(--border2); border-radius:6px;
+  padding:8px 12px; color:var(--cream); font-size:0.8rem; font-family:'Outfit',sans-serif;
+  transition:.15s; outline:none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color:var(--gold); }
+.field select option { background:var(--navy2); }
+.field textarea { resize:vertical; min-height:60px; }
+.modal-footer {
+  padding:14px 24px 20px; display:flex; gap:10px; justify-content:flex-end;
+  border-top:1px solid var(--border2);
+}
+
+/* STAGE MOVES IN MODAL */
+.stage-pipeline {
+  display:flex; align-items:center; gap:4px; margin:16px 0;
+  overflow-x:auto; padding:4px 0;
+}
+.sp-step {
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  cursor:pointer; padding:6px 8px; border-radius:6px; transition:.15s;
+  min-width:68px; text-align:center; position:relative;
+}
+.sp-step:hover { background:rgba(200,168,75,0.06); }
+.sp-step.current { background:rgba(200,168,75,0.1); }
+.sp-dot { width:10px;height:10px;border-radius:50%;border:2px solid var(--muted); transition:.15s; }
+.sp-step.done .sp-dot { border-color:transparent; }
+.sp-step.current .sp-dot { border-color:var(--gold); background:var(--gold); box-shadow:0 0 0 3px rgba(200,168,75,0.2); }
+.sp-label { font-size:0.58rem; color:var(--muted); font-weight:500; letter-spacing:0.3px; line-height:1.3; }
+.sp-step.current .sp-label { color:var(--gold); font-weight:700; }
+.sp-step.done .sp-label { color:var(--muted); }
+.sp-arrow { color:var(--muted); font-size:0.6rem; margin-top:4px; flex-shrink:0; }
+
+/* AUDIT TIMELINE IN MODAL */
+.audit-log { margin-top:14px; }
+.audit-title { font-size:0.65rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:700; margin-bottom:10px; }
+.audit-entry {
+  display:flex; gap:12px; position:relative; padding-bottom:12px;
+}
+.audit-entry::before {
+  content:''; position:absolute; left:7px; top:16px; bottom:0; width:1px;
+  background:var(--border2);
+}
+.audit-entry:last-child::before { display:none; }
+.audit-dot {
+  width:14px;height:14px;border-radius:50%;flex-shrink:0; margin-top:1px;
+  border:2px solid var(--navy2); position:relative; z-index:1;
+}
+.audit-content { flex:1; }
+.audit-action { font-size:0.78rem; color:var(--cream); font-weight:500; }
+.audit-meta { font-size:0.65rem; color:var(--muted); margin-top:2px; }
+.audit-note { font-size:0.72rem; color:#99aabb; margin-top:4px; font-style:italic; }
+
+/* ── AUDIT VIEW ── */
+.audit-filters {
+  display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;
+}
+.audit-filters input, .audit-filters select {
+  background:var(--navy2); border:1px solid var(--border); border-radius:6px;
+  padding:7px 12px; color:var(--cream); font-size:0.78rem; font-family:'Outfit',sans-serif;
+  outline:none;
+}
+.audit-filters input:focus, .audit-filters select:focus { border-color:var(--gold); }
+.audit-table { width:100%; border-collapse:collapse; }
+.audit-table th {
+  background:rgba(200,168,75,0.07); color:var(--gold); font-size:0.65rem;
+  text-transform:uppercase; letter-spacing:1px; padding:10px 14px; text-align:left;
+  border-bottom:1px solid var(--border); white-space:nowrap;
+}
+.audit-table td {
+  padding:10px 14px; font-size:0.78rem; border-bottom:1px solid var(--border2);
+  color:#b0c0cc; vertical-align:middle;
+}
+.audit-table tr:hover td { background:rgba(255,255,255,0.02); }
+.audit-table td strong { color:var(--cream); }
+.stage-chip {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 9px; border-radius:10px; font-size:0.65rem; font-weight:600;
+}
+
+/* ── ANALYTICS ── */
+.analytics-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+.an-card {
+  background:var(--navy2); border:1px solid var(--border); border-radius:10px; padding:18px;
+}
+.an-label { font-size:0.62rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:6px; }
+.an-value { font-family:'Cormorant Garamond',serif; font-size:1.8rem; color:var(--gold2); font-weight:700; }
+.an-sub { font-size:0.7rem; color:var(--muted); margin-top:4px; }
+.funnel-chart { background:var(--navy2); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:20px; }
+.funnel-title { font-family:'Cormorant Garamond',serif; font-size:1rem; color:var(--gold); margin-bottom:16px; }
+.funnel-row { margin-bottom:10px; }
+.funnel-label { display:flex; justify-content:space-between; font-size:0.72rem; color:#aab; margin-bottom:4px; }
+.funnel-label strong { color:var(--cream); }
+.funnel-bar-track { height:22px; background:rgba(255,255,255,0.04); border-radius:4px; overflow:hidden; }
+.funnel-bar-fill {
+  height:100%; border-radius:4px; display:flex; align-items:center; padding-left:10px;
+  font-size:0.65rem; font-weight:700; color:var(--navy); transition:width .5s ease;
+}
+.stall-section { background:var(--navy2); border:1px solid rgba(192,57,43,0.3); border-radius:10px; padding:20px; }
+.stall-title { font-size:0.75rem; font-weight:700; color:#ef9a9a; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+.stall-item {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 0; border-bottom:1px solid var(--border2); font-size:0.78rem;
+}
+.stall-item:last-child { border-bottom:none; }
+.stall-name { color:var(--cream); }
+.stall-days { color:#ef9a9a; font-weight:600; font-size:0.72rem; }
+.stall-stage { font-size:0.65rem; color:var(--muted); }
+
+/* ── INSURANCE PRE-AUTH BLOCK ── */
+.preauth-block {
+  background: linear-gradient(135deg, rgba(255,183,77,0.06), rgba(255,183,77,0.02));
+  border: 1px solid rgba(255,183,77,0.25);
+  border-left: 3px solid #ffb74d;
+  border-radius:8px; padding:16px; margin:14px 0;
+}
+.preauth-header {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
+}
+.preauth-title {
+  font-size:0.7rem; text-transform:uppercase; letter-spacing:1.2px;
+  color:#ffb74d; font-weight:700; display:flex; align-items:center; gap:6px;
+}
+.preauth-status {
+  padding:3px 10px; border-radius:10px; font-size:0.65rem; font-weight:700;
+  letter-spacing:0.5px; text-transform:uppercase;
+}
+.preauth-status.pending  { background:rgba(255,183,77,0.15); color:#ffb74d; border:1px solid rgba(255,183,77,0.3); }
+.preauth-status.approved { background:rgba(46,204,113,0.15); color:#2ecc71; border:1px solid rgba(46,204,113,0.3); }
+.preauth-status.declined { background:rgba(239,83,80,0.15);  color:#ef9a9a; border:1px solid rgba(239,83,80,0.3); }
+.preauth-status.notsent  { background:rgba(90,122,148,0.15); color:#7aa; border:1px solid rgba(90,122,148,0.3); }
+.preauth-status.resubmit { background:rgba(206,147,216,0.15);color:#ce93d8;border:1px solid rgba(206,147,216,0.3); }
+.preauth-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.preauth-field { display:flex; flex-direction:column; gap:3px; }
+.preauth-field label { font-size:0.6rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:600; }
+.preauth-field input, .preauth-field select {
+  background:rgba(0,0,0,0.2); border:1px solid rgba(255,183,77,0.2); border-radius:5px;
+  padding:7px 10px; color:var(--cream); font-size:0.78rem; font-family:'Outfit',sans-serif;
+  outline:none; transition:.15s;
+}
+.preauth-field input:focus, .preauth-field select:focus { border-color:#ffb74d; }
+.preauth-field select option { background:var(--navy2); }
+.preauth-note-field { grid-column:1/-1; }
+.preauth-timeline { margin-top:10px; }
+.preauth-tl-title { font-size:0.62rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:8px; font-weight:600; }
+.preauth-tl-item {
+  display:flex; gap:10px; align-items:flex-start;
+  padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.75rem;
+}
+.preauth-tl-item:last-child { border-bottom:none; }
+.preauth-tl-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px; }
+.preauth-tl-text { flex:1; color:#b0c4cc; }
+.preauth-tl-text strong { color:var(--cream); }
+.preauth-tl-date { font-size:0.65rem; color:var(--muted); white-space:nowrap; }
+.preauth-overdue-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  background:rgba(239,83,80,0.15); color:#ef9a9a;
+  border:1px solid rgba(239,83,80,0.3); border-radius:10px;
+  padding:2px 8px; font-size:0.6rem; font-weight:700; text-transform:uppercase;
+  margin-left:6px;
+}
+/* Insurance overdue indicator on kanban card */
+.pcard-ins-badge {
+  margin-top:6px; padding:4px 8px; border-radius:5px;
+  font-size:0.62rem; font-weight:600; display:flex; align-items:center; gap:5px;
+}
+.pcard-ins-badge.sent     { background:rgba(255,183,77,0.1);  color:#ffd54f; }
+.pcard-ins-badge.approved { background:rgba(46,204,113,0.1);  color:#81c784; }
+.pcard-ins-badge.overdue  { background:rgba(239,83,80,0.12);  color:#ef9a9a; }
+.pcard-ins-badge.declined { background:rgba(239,83,80,0.12);  color:#ef9a9a; }
+
+/* ── INVESTIGATIONS BLOCK ── */
+.inv-block {
+  background: linear-gradient(135deg, rgba(129,199,132,0.06), rgba(129,199,132,0.02));
+  border: 1px solid rgba(129,199,132,0.2);
+  border-left: 3px solid #81c784;
+  border-radius:8px; padding:16px; margin:14px 0;
+}
+.inv-header {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+}
+.inv-title {
+  font-size:0.7rem; text-transform:uppercase; letter-spacing:1.2px;
+  color:#81c784; font-weight:700; display:flex; align-items:center; gap:6px;
+}
+.inv-progress-pill {
+  padding:3px 10px; border-radius:10px; font-size:0.65rem; font-weight:700;
+  background:rgba(129,199,132,0.12); color:#81c784; border:1px solid rgba(129,199,132,0.25);
+}
+.inv-grid {
+  display:grid; grid-template-columns:1fr; gap:6px;
+}
+.inv-row {
+  display:grid; grid-template-columns:180px 1fr 1fr 110px; gap:8px;
+  align-items:center; padding:7px 10px; border-radius:6px;
+  background:rgba(0,0,0,0.15); border:1px solid rgba(255,255,255,0.04);
+  transition:.15s;
+}
+.inv-row:hover { background:rgba(0,0,0,0.25); }
+.inv-name {
+  font-size:0.76rem; color:var(--cream); font-weight:500;
+  display:flex; align-items:center; gap:7px;
+}
+.inv-check {
+  width:15px; height:15px; border-radius:3px; border:1px solid var(--muted);
+  flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:0.6rem; transition:.15s;
+}
+.inv-check.done { background:#81c784; border-color:#81c784; color:var(--navy); }
+.inv-check.pending { background:rgba(255,183,77,0.2); border-color:#ffb74d; }
+.inv-check.abnormal { background:rgba(239,83,80,0.2); border-color:#ef9a9a; }
+.inv-date-input {
+  background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.06); border-radius:4px;
+  padding:5px 8px; color:var(--cream); font-size:0.72rem; font-family:'Outfit',sans-serif;
+  outline:none; width:100%; transition:.15s;
+}
+.inv-date-input:focus { border-color:#81c784; }
+.inv-status-sel {
+  background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.06); border-radius:4px;
+  padding:5px 8px; color:var(--cream); font-size:0.7rem; font-family:'Outfit',sans-serif;
+  outline:none; width:100%; cursor:pointer;
+}
+.inv-status-sel option { background:var(--navy2); }
+.inv-col-label {
+  font-size:0.6rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted);
+  font-weight:600; padding:0 10px; margin-bottom:4px;
+  display:grid; grid-template-columns:180px 1fr 1fr 110px; gap:8px;
+}
+/* Workup badge on kanban card */
+.pcard-workup-badge {
+  margin-top:5px; font-size:0.62rem; color:#81c784;
+  display:flex; align-items:center; gap:4px;
+}
+.pcard-workup-badge.incomplete { color:#ffb74d; }
+.pcard-workup-badge.abnormal   { color:#ef9a9a; }
+
+/* ── RESULTS UPLOAD ── */
+.results-block {
+  background: linear-gradient(135deg, rgba(100,181,246,0.06), rgba(100,181,246,0.02));
+  border: 1px solid rgba(100,181,246,0.2);
+  border-left: 3px solid #64b5f6;
+  border-radius:8px; padding:16px; margin:14px 0;
+}
+.results-header {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
+}
+.results-title {
+  font-size:0.7rem; text-transform:uppercase; letter-spacing:1.2px;
+  color:#64b5f6; font-weight:700; display:flex; align-items:center; gap:6px;
+}
+.results-count {
+  padding:3px 10px; border-radius:10px; font-size:0.65rem; font-weight:700;
+  background:rgba(100,181,246,0.12); color:#64b5f6; border:1px solid rgba(100,181,246,0.25);
+}
+.result-upload-area {
+  border:2px dashed rgba(100,181,246,0.25); border-radius:8px;
+  padding:16px; text-align:center; margin-bottom:12px; cursor:pointer;
+  transition:.15s; position:relative;
+}
+.result-upload-area:hover { border-color:#64b5f6; background:rgba(100,181,246,0.04); }
+.result-upload-area input[type=file] {
+  position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%;
+}
+.result-upload-label { font-size:0.78rem; color:var(--muted); }
+.result-upload-label span { color:#64b5f6; font-weight:600; }
+.result-upload-select {
+  background:var(--navy3); border:1px solid var(--border2); border-radius:6px;
+  padding:7px 10px; color:var(--cream); font-size:0.78rem; font-family:'Outfit',sans-serif;
+  outline:none; width:100%; margin-bottom:8px; transition:.15s;
+}
+.result-upload-select:focus { border-color:#64b5f6; }
+.result-upload-select option { background:var(--navy2); }
+.result-list { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+.result-item {
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  background:rgba(0,0,0,0.2); border-radius:6px; border:1px solid rgba(100,181,246,0.1);
+}
+.result-item-icon { font-size:1.1rem; flex-shrink:0; }
+.result-item-info { flex:1; min-width:0; }
+.result-item-name { font-size:0.78rem; color:var(--cream); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.result-item-meta { font-size:0.62rem; color:var(--muted); margin-top:1px; }
+.result-item-actions { display:flex; gap:6px; flex-shrink:0; }
+.btn-result-view { background:rgba(100,181,246,0.12); color:#64b5f6; border:1px solid rgba(100,181,246,0.25); padding:4px 10px; border-radius:5px; font-size:0.65rem; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; text-decoration:none; display:inline-block; }
+.btn-result-dl { background:rgba(129,199,132,0.12); color:#81c784; border:1px solid rgba(129,199,132,0.25); padding:4px 10px; border-radius:5px; font-size:0.65rem; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; text-decoration:none; display:inline-block; }
+.btn-result-del { background:rgba(239,83,80,0.1); color:#ef9a9a; border:1px solid rgba(239,83,80,0.2); padding:4px 8px; border-radius:5px; font-size:0.65rem; cursor:pointer; font-family:'Outfit',sans-serif; }
+.upload-progress { height:4px; background:rgba(255,255,255,0.07); border-radius:2px; margin-top:6px; overflow:hidden; display:none; }
+.upload-progress-fill { height:100%; background:#64b5f6; border-radius:2px; transition:width .3s; }
+
+/* ── REMINDERS ── */
+.rem-section { margin-bottom:24px; }
+.rem-section-title {
+  font-family:'Cormorant Garamond',serif; font-size:1rem; color:var(--gold);
+  margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:8px;
+}
+.rem-card {
+  background:var(--navy2); border:1px solid var(--border2);
+  border-radius:10px; padding:16px; margin-bottom:10px;
+  display:grid; grid-template-columns:1fr auto; gap:16px; align-items:start;
+  transition:.15s;
+}
+.rem-card:hover { border-color:var(--gold); }
+.rem-card-left { flex:1; }
+.rem-patient { font-size:0.88rem; font-weight:600; color:var(--cream); margin-bottom:2px; }
+.rem-id { font-size:0.62rem; color:var(--muted); }
+.rem-reason {
+  margin-top:6px; font-size:0.75rem; color:#ffb74d;
+  display:flex; align-items:center; gap:5px;
+}
+.rem-detail { font-size:0.72rem; color:var(--muted); margin-top:3px; }
+.rem-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.btn-wa {
+  background:rgba(37,211,102,0.12); color:#25d366;
+  border:1px solid rgba(37,211,102,0.25); padding:6px 12px;
+  border-radius:6px; font-size:0.72rem; font-weight:600;
+  cursor:pointer; font-family:'Outfit',sans-serif; transition:.15s;
+  display:flex; align-items:center; gap:5px;
+}
+.btn-wa:hover { background:rgba(37,211,102,0.2); }
+.btn-em {
+  background:rgba(100,181,246,0.12); color:#64b5f6;
+  border:1px solid rgba(100,181,246,0.25); padding:6px 12px;
+  border-radius:6px; font-size:0.72rem; font-weight:600;
+  cursor:pointer; font-family:'Outfit',sans-serif; transition:.15s;
+  display:flex; align-items:center; gap:5px;
+}
+.btn-em:hover { background:rgba(100,181,246,0.2); }
+.rem-empty {
+  text-align:center; padding:30px; color:var(--muted); font-size:0.8rem;
+  background:var(--navy2); border-radius:10px; border:1px solid var(--border2);
+}
+
+/* MSG MODAL */
+.msg-modal {
+  background:var(--navy2); border:1px solid var(--gold);
+  border-radius:14px; width:100%; max-width:540px;
+  animation:modalIn .2s ease; padding:0; overflow:hidden;
+}
+.msg-modal-header {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; align-items:center;
+  background:var(--navy2);
+}
+.msg-modal-title { font-family:'Cormorant Garamond',serif; font-size:1.1rem; color:var(--gold2); }
+.msg-body { padding:16px 20px; }
+.msg-type-tabs { display:flex; gap:0; margin-bottom:14px; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.msg-type-tab {
+  flex:1; padding:8px; text-align:center; font-size:0.72rem; font-weight:600;
+  cursor:pointer; transition:.15s; color:var(--muted);
+}
+.msg-type-tab.active { background:rgba(200,168,75,0.1); color:var(--gold); }
+.msg-textarea {
+  width:100%; background:var(--navy3); border:1px solid var(--border);
+  border-radius:8px; padding:12px; color:var(--cream); font-size:0.8rem;
+  font-family:'Outfit',sans-serif; resize:vertical; min-height:140px; outline:none; line-height:1.6;
+}
+.msg-textarea:focus { border-color:var(--gold); }
+.msg-footer { padding:12px 20px 16px; display:flex; gap:8px; justify-content:flex-end; border-top:1px solid var(--border2); }
+
+/* EMPTY STATE */
+.empty { text-align:center; padding:30px 20px; color:var(--muted); font-size:0.78rem; }
+.empty-icon { font-size:1.8rem; margin-bottom:8px; opacity:0.5; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:24px; right:24px; z-index:1000;
+  background:var(--navy2); border:1px solid var(--gold); border-radius:8px;
+  padding:12px 18px; font-size:0.8rem; color:var(--gold2);
+  box-shadow:0 8px 24px rgba(0,0,0,0.5); display:none;
+  animation:toastIn .2s ease;
+}
+@keyframes toastIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+.view.active > * { animation:fadeUp .3s ease both; }
+
+.section-divider {
+  font-size:0.65rem; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--muted); margin:16px 0 10px; padding-bottom:6px;
+  border-bottom:1px solid var(--border2); display:flex; align-items:center; gap:8px;
+}
+
+@media(max-width:700px) {
+  .topbar { padding:0 16px; }
+  .view { padding:14px 16px; }
+  .analytics-grid { grid-template-columns:1fr 1fr; }
+  .field-row { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">⚕</div>
+    <div class="brand-text">
+      <h1>Amadeo Surgical Pipeline</h1>
+      <p>Dr. C.D. Rockhead · OB/GYN · Amadeo Medical Group</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="connStatus" style="font-size:0.7rem;font-weight:600;letter-spacing:0.5px;color:#ffb74d">⟳ Connecting…</span>
+    <button class="btn btn-ghost" onclick="showView('audit')">📋 Audit Log</button>
+    <button class="btn btn-outline" onclick="showView('analytics')">📊 Analytics</button>
+    <button class="btn btn-gold" onclick="openAddModal()">+ New Patient</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" id="tab-pipeline" onclick="showView('pipeline')">Pipeline</div>
+  <div class="tab" id="tab-reminders" onclick="showView('reminders')">🔔 Reminders</div>
+  <div class="tab" id="tab-audit" onclick="showView('audit')">Audit Log</div>
+  <div class="tab" id="tab-analytics" onclick="showView('analytics')">Analytics</div>
+</div>
+
+<!-- SUMMARY BAR -->
+<div class="summary-bar" id="summaryBar"></div>
+
+<!-- PIPELINE VIEW -->
+<div class="view active" id="view-pipeline">
+  <div class="kanban-scroll">
+    <div class="kanban" id="kanban"></div>
+  </div>
+</div>
+
+<!-- AUDIT VIEW -->
+<div class="view" id="view-audit">
+  <div class="audit-filters">
+    <input type="text" id="auditSearch" placeholder="Search patient, procedure, action…" oninput="renderAudit()" style="width:240px">
+    <select id="auditStage" onchange="renderAudit()">
+      <option value="">All Stages</option>
+    </select>
+    <select id="auditAction" onchange="renderAudit()">
+      <option value="">All Actions</option>
+      <option value="Added">Added</option>
+      <option value="Moved">Moved</option>
+      <option value="Note">Note</option>
+      <option value="Edited">Edited</option>
+      <option value="Investigation">Investigation</option>
+    </select>
+    <button class="btn btn-ghost" onclick="exportAudit()">⬇ Export CSV</button>
+  </div>
+  <table class="audit-table" id="auditTable">
+    <thead>
+      <tr>
+        <th>#</th><th>Timestamp</th><th>Patient</th><th>Action</th>
+        <th>Detail</th><th>By</th><th>Notes</th>
+      </tr>
+    </thead>
+    <tbody id="auditBody"></tbody>
+  </table>
+</div>
+
+<!-- REMINDERS VIEW -->
+<div class="view" id="view-reminders">
+  <div id="remindersContent"></div>
+</div>
+
+<!-- ANALYTICS VIEW -->
+<div class="view" id="view-analytics">
+  <div class="analytics-grid" id="analyticsGrid"></div>
+  <div class="funnel-chart" id="funnelChart"></div>
+  <div class="stall-section" id="stallSection"></div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">New Patient</div>
+        <div class="modal-sub" id="modalSub">Enter patient details to add to the pipeline</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- MESSAGE MODAL -->
+<div class="overlay" id="msgOverlay" onclick="msgOverlayClick(event)">
+  <div class="msg-modal" id="msgModal" onclick="event.stopPropagation()">
+    <div class="msg-modal-header">
+      <div class="msg-modal-title" id="msgModalTitle">Send Reminder</div>
+      <button class="modal-close" onclick="closeMsgModal()">✕</button>
+    </div>
+    <div class="msg-body">
+      <div class="msg-type-tabs">
+        <div class="msg-type-tab active" id="msgtab-patient" onclick="switchMsgType('patient')">👤 Patient Message</div>
+        <div class="msg-type-tab" id="msgtab-team" onclick="switchMsgType('team')">🏥 Team Message</div>
+      </div>
+      <textarea class="msg-textarea" id="msgText"></textarea>
+    </div>
+    <div class="msg-footer">
+      <button class="btn btn-ghost" onclick="closeMsgModal()">Cancel</button>
+      <button class="btn-em btn" onclick="sendEmail()">✉ Open in Email</button>
+      <button class="btn-wa btn" onclick="sendWhatsApp()">📱 Open in WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA MODEL
+// ═══════════════════════════════════════════════
+
+const STAGES = [
+  { id:'referral',    name:'Referral / Presentation', color:'#5bc4f5', bg:'#1a4a6e' },
+  { id:'consult',     name:'Initial Consultation',    color:'#64b5f6', bg:'#1a3d5c' },
+  { id:'workup',      name:'Pre-op Workup',           color:'#81c784', bg:'#1a3350' },
+  { id:'insurance',   name:'Insurance / Pre-auth',    color:'#ffb74d', bg:'#1a2d44' },
+  { id:'scheduled',   name:'Surgery Scheduled',       color:'#ce93d8', bg:'#162840' },
+  { id:'completed',   name:'Surgery Completed',       color:'#f48fb1', bg:'#122038' },
+  { id:'postop',      name:'Post-op Follow-up',       color:'#a5d6a7', bg:'#0e1830' },
+];
+
+const PROCEDURES = [
+  'Laparoscopic Myomectomy','Total Abdominal Hysterectomy','Vaginal Hysterectomy',
+  'Laparoscopic Hysterectomy','Anterior Colporrhaphy','Posterior Colporrhaphy',
+  'Laparoscopy + Adhesiolysis','Hysteroscopy + D&C','Laparoscopic Ovarian Cystectomy',
+  'Colposcopy + LLETZ','Diagnostic Laparoscopy','Ectopic Pregnancy Surgery',
+  'Tension-free Vaginal Tape','Pelvic Floor Repair','Cervical Cerclage','Other'
+];
+
+const INSURERS = ['Guardian Life','Canopy Insurance','Sagicor','JMMB Ins.','BritCare','Self-Pay','Other'];
+
+let patients = [];
+let auditTrail = [];
+let editingId = null;
+let ptCounter = 1;
+let auditCounter = 1;
+
+// Pre-auth status options
+const PREAUTH_STATUSES = [
+  { id:'notsent',  label:'Not Sent'         },
+  { id:'pending',  label:'Sent — Awaiting Response' },
+  { id:'approved', label:'Approved'         },
+  { id:'declined', label:'Declined'         },
+  { id:'resubmit', label:'Resubmitted'      },
+];
+
+// Investigation master list — grouped
+const INV_GROUPS = [
+  { group:'Haematology', items:[
+    'Full Blood Count (FBC)',
+    'Blood Group & Screen',
+    'Sickle Cell Screen',
+    'Coagulation Screen (PT/APTT)',
+  ]},
+  { group:'Biochemistry', items:[
+    'Urea, Creatinine & Electrolytes',
+    'Liver Function Tests (LFTs)',
+    'Fasting Blood Glucose',
+    'HbA1c',
+    'Thyroid Function (TSH)',
+  ]},
+  { group:'Microbiology / Serology', items:[
+    'HIV (Pre-op)',
+    'Hepatitis B Surface Antigen',
+    'VDRL / RPR (Syphilis)',
+    'High Vaginal Swab (HVS)',
+    'Cervical Swab / Chlamydia PCR',
+  ]},
+  { group:'Imaging', items:[
+    'Pelvic Ultrasound',
+    'Transvaginal Ultrasound (TVUS)',
+    'CT Pelvis / Abdomen',
+    'MRI Pelvis',
+    'Chest X-Ray (CXR)',
+  ]},
+  { group:'Cardiac / Anaesthetic', items:[
+    'ECG (12-lead)',
+    'Echocardiogram',
+    'Anaesthetic Review',
+    'Cardiology Clearance',
+  ]},
+  { group:'Oncology / Gynaecology', items:[
+    'Pap Smear / Cervical Cytology',
+    'Colposcopy Report',
+    'Endometrial Biopsy',
+    'CA-125',
+    'Tissue Biopsy / Histology',
+  ]},
+];
+
+// Flat list of all investigation names
+const ALL_INVS = INV_GROUPS.flatMap(g => g.items);
+
+function defaultInvestigations() {
+  return ALL_INVS.map(name => ({ name, ordered:false, dateOrdered:'', dateResulted:'', status:'pending', result:'' }));
+}
+
+// ═══════════════════════════════════════════════
+// SEED DATA
+// ═══════════════════════════════════════════════
+function seed() {
+  const now = Date.now();
+  const day = 86400000;
+  addPatient({ name:'Michelle Thompson', dob:'1985-03-14', email:'michelle.t@gmail.com', phone:'876-542-1190', address:'14 Dunrobin Ave, Kingston 10', nokName:'David Thompson', nokPhone:'876-542-8801', nokRelation:'Spouse', insuranceNumber:'GL-441209-M', procedure:'Laparoscopic Myomectomy', stage:'workup', insurer:'Guardian Life', referredBy:'Dr. S. Brown (GP)', urgency:'normal', notes:'3 fibroids on USS. Pre-op bloods pending.', preauth:{ status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] } }, now - 18*day);
+  addPatient({ name:'Andrea Clarke', dob:'1978-11-02', email:'aclarke78@hotmail.com', phone:'876-799-3344', address:'8 Cherry Gardens, Kingston 8', nokName:'Patricia Clarke', nokPhone:'876-799-5500', nokRelation:'Mother', insuranceNumber:'CA-88230-AC', procedure:'Vaginal Hysterectomy', stage:'insurance', insurer:'Canopy Insurance', referredBy:'Self-referral', urgency:'normal', notes:'Pre-auth submitted. Awaiting approval.', preauth:{ status:'pending', sentDate: new Date(now-8*day).toISOString().slice(0,10), responseDate:'', refNumber:'CA-2026-4412', responseNotes:'', history:[{action:'Sent',date:new Date(now-8*day).toISOString().slice(0,10),note:'Initial pre-auth letter sent to Canopy'}] } }, now - 12*day);
+  addPatient({ name:'Ketura Williams', dob:'1992-06-25', email:'ketura.w@yahoo.com', phone:'876-381-2290', address:'21 Hope Road, Kingston 6', nokName:'Wayne Williams', nokPhone:'876-381-5599', nokRelation:'Partner', insuranceNumber:'SAG-KW-77821', procedure:'Anterior Colporrhaphy', stage:'scheduled', insurer:'Sagicor', referredBy:'Dr. C. Antoine (Urology)', urgency:'normal', notes:'Booked for May 8.', preauth:{ status:'approved', sentDate: new Date(now-15*day).toISOString().slice(0,10), responseDate:new Date(now-10*day).toISOString().slice(0,10), refNumber:'SAG-8821-K', responseNotes:'Approved for anterior colporrhaphy. Auth valid 90 days.', history:[{action:'Sent',date:new Date(now-15*day).toISOString().slice(0,10),note:'Pre-auth submitted'},{action:'Approved',date:new Date(now-10*day).toISOString().slice(0,10),note:'Sagicor approved. Ref SAG-8821-K'}] } }, now - 9*day);
+  addPatient({ name:'Sonia Reid', dob:'1992-06-25', email:'soniareid@gmail.com', phone:'876-412-0033', address:'5 Molynes Road, Kingston 10', nokName:'Carl Reid', nokPhone:'876-412-8890', nokRelation:'Brother', insuranceNumber:'', procedure:'Laparoscopy + Adhesiolysis', stage:'consult', insurer:'Self-Pay', referredBy:'OShun Cosmetics referral', urgency:'urgent', notes:'Severe dysmenorrhoea. Urgent review.', preauth:{ status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] } }, now - 3*day);
+  addPatient({ name:'Claudette Morgan', dob:'1981-04-17', email:'cmorgan81@outlook.com', phone:'876-557-6612', address:'33 Old Hope Road, Kingston 5', nokName:'Trevor Morgan', nokPhone:'876-557-9900', nokRelation:'Husband', insuranceNumber:'JMM-CM-29944', procedure:'Hysteroscopy + D&C', stage:'completed', insurer:'JMMB Ins.', referredBy:'Dr. K. Davis (GP)', urgency:'normal', notes:'Procedure done Apr 1. Post-op appt needed.', preauth:{ status:'approved', sentDate:new Date(now-20*day).toISOString().slice(0,10), responseDate:new Date(now-14*day).toISOString().slice(0,10), refNumber:'JMM-2244', responseNotes:'Approved.', history:[{action:'Sent',date:new Date(now-20*day).toISOString().slice(0,10),note:'Sent'},{action:'Approved',date:new Date(now-14*day).toISOString().slice(0,10),note:'JMMB approved'}] } }, now - 5*day);
+  addPatient({ name:'Racquel Brown', dob:'1990-12-05', email:'racquel.brown@gmail.com', phone:'876-623-4411', address:'12 Barbican Road, Kingston 6', nokName:'Sharon Brown', nokPhone:'876-623-7700', nokRelation:'Mother', insuranceNumber:'GL-RB-99330', procedure:'Laparoscopic Ovarian Cystectomy', stage:'postop', insurer:'Guardian Life', referredBy:'A&E referral', urgency:'normal', notes:'1-week post-op. Recovering well.', preauth:{ status:'approved', sentDate:new Date(now-25*day).toISOString().slice(0,10), responseDate:new Date(now-22*day).toISOString().slice(0,10), refNumber:'GL-9933-R', responseNotes:'Approved for laparoscopic ovarian cystectomy.', history:[{action:'Sent',date:new Date(now-25*day).toISOString().slice(0,10),note:'Submitted'},{action:'Approved',date:new Date(now-22*day).toISOString().slice(0,10),note:'GL approved'}] } }, now - 20*day);
+  addPatient({ name:'Nadine Foster', dob:'1975-07-19', email:'nadinefoster75@gmail.com', phone:'876-788-2290', address:'7 Washington Blvd, Kingston 20', nokName:'Audrey Foster', nokPhone:'876-788-5511', nokRelation:'Sister', insuranceNumber:'CA-NF-55128', procedure:'Total Abdominal Hysterectomy', stage:'referral', insurer:'Canopy Insurance', referredBy:'Dr. P. Hamilton (GP)', urgency:'elective', notes:'Newly referred. Consult pending.', preauth:{ status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] } }, now - 1*day);
+  addPatient({ name:'Tanya Grant', dob:'1988-02-28', email:'tgrant88@yahoo.com', phone:'876-444-9920', address:'45 Constant Spring Road, Kingston 8', nokName:'Michael Grant', nokPhone:'876-444-1122', nokRelation:'Husband', insuranceNumber:'SAG-TG-44821', procedure:'Laparoscopic Hysterectomy', stage:'insurance', insurer:'Sagicor', referredBy:'Self-referral', urgency:'normal', notes:'Bloods done. Awaiting ECG.', preauth:{ status:'pending', sentDate:new Date(now-12*day).toISOString().slice(0,10), responseDate:'', refNumber:'SAG-TG-2026', responseNotes:'', history:[{action:'Sent',date:new Date(now-12*day).toISOString().slice(0,10),note:'Pre-auth letter faxed to Sagicor'}] } }, now - 14*day);
+}
+
+function addPatient(data, timestamp=Date.now()) {
+  const id = 'AMG-' + String(ptCounter).padStart(4,'0');
+  ptCounter++;
+  const pt = {
+    id, ...data,
+    addedAt: timestamp,
+    stageChangedAt: timestamp,
+    history:[],
+    preauth: data.preauth || { status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] },
+    investigations: data.investigations || defaultInvestigations(),
+  };
+  patients.push(pt);
+  logAudit({ patientId:id, patientName:data.name, action:'Added', detail:`Entered at: ${stageLabel(data.stage)}`, by:'Dr. Rockhead', notes:data.notes||'' }, timestamp);
+}
+
+function stageLabel(id) { return STAGES.find(s=>s.id===id)?.name||id; }
+function stageColor(id) { return STAGES.find(s=>s.id===id)?.color||'#888'; }
+
+function logAudit(entry, timestamp=Date.now()) {
+  auditTrail.unshift({ seq: auditCounter++, ...entry, timestamp });
+}
+
+function daysInStage(pt) {
+  return Math.floor((Date.now() - pt.stageChangedAt) / 86400000);
+}
+function daysTotal(pt) {
+  return Math.floor((Date.now() - pt.addedAt) / 86400000);
+}
+
+// ═══════════════════════════════════════════════
+// RENDER PIPELINE
+// ═══════════════════════════════════════════════
+function renderPipeline() {
+  const kanban = document.getElementById('kanban');
+  kanban.innerHTML = '';
+  STAGES.forEach(stage => {
+    const pts = patients.filter(p => p.stage === stage.id);
+    const col = document.createElement('div');
+    col.className = 'stage-col';
+    col.innerHTML = `
+      <div class="stage-header" style="border-left:3px solid ${stage.color}">
+        <div class="stage-dot" style="background:${stage.color}"></div>
+        <div class="stage-name" style="color:${stage.color}">${stage.name}</div>
+        <div class="stage-count">${pts.length}</div>
+      </div>
+      <div class="stage-cards" id="col-${stage.id}"></div>
+    `;
+    kanban.appendChild(col);
+    const cardArea = col.querySelector('.stage-cards');
+    if (pts.length === 0) {
+      cardArea.innerHTML = `<div class="empty"><div class="empty-icon">○</div>No patients</div>`;
+    } else {
+      pts.forEach(pt => {
+        const days = daysInStage(pt);
+        const flag = (days > 7 && stage.id !== 'completed' && stage.id !== 'postop');
+
+        // Pre-auth badge logic
+        const pa = pt.preauth || {};
+        const paDaysWaiting = pa.sentDate && pa.status==='pending'
+          ? Math.floor((Date.now() - new Date(pa.sentDate).getTime()) / 86400000) : 0;
+        const paOverdue = pa.status==='pending' && paDaysWaiting > 5;
+        let paBadgeHtml = '';
+        if (pt.insurer !== 'Self-Pay') {
+          if (pa.status==='approved')
+            paBadgeHtml = `<div class="pcard-ins-badge approved">✓ Pre-auth Approved</div>`;
+          else if (pa.status==='declined')
+            paBadgeHtml = `<div class="pcard-ins-badge declined">✗ Pre-auth Declined</div>`;
+          else if (pa.status==='pending')
+            paBadgeHtml = `<div class="pcard-ins-badge ${paOverdue?'overdue':'sent'}">⏳ Pre-auth Sent${paOverdue?' — '+paDaysWaiting+'d no response':''}</div>`;
+          else if (pa.status==='resubmit')
+            paBadgeHtml = `<div class="pcard-ins-badge sent">↻ Resubmitted</div>`;
+          else
+            paBadgeHtml = `<div class="pcard-ins-badge" style="background:rgba(90,122,148,0.1);color:#7aa">○ Pre-auth Not Sent</div>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `pcard ${flag?'flag-red':''}`;
+        card.setAttribute('data-urgency', pt.urgency||'normal');
+        card.style.borderLeftColor = stage.color;
+        card.innerHTML = `
+          <div class="pcard-top">
+            <div>
+              <div class="pcard-name">${pt.name}</div>
+              <div class="pcard-id">${pt.id}</div>
+            </div>
+            ${pt.urgency==='urgent'?'<span class="tag tag-urgent">Urgent</span>':''}
+          </div>
+          <div class="pcard-proc">${pt.procedure}</div>
+          <div class="pcard-meta">
+            <span class="tag ${pt.insurer==='Self-Pay'?'tag-self':'tag-ins'}">${pt.insurer}</span>
+            ${pt.referredBy?`<span class="tag tag-ref">Ref</span>`:''}
+          </div>
+          ${paBadgeHtml}
+          ${(()=>{
+            const invs = pt.investigations || [];
+            const ordered  = invs.filter(i=>i.ordered).length;
+            if (!ordered) return '';
+            const resulted = invs.filter(i=>i.status==='resulted'||i.status==='abnormal').length;
+            const abnormal = invs.filter(i=>i.status==='abnormal').length;
+            const cls = abnormal>0?'abnormal':resulted<ordered?'incomplete':'';
+            return `<div class="pcard-workup-badge ${cls}">🔬 ${resulted}/${ordered} investigations resulted${abnormal>0?' · '+abnormal+' abnormal':''}</div>`;
+          })()}
+          <div class="pcard-days">
+            <span>${days}d in stage</span>
+            <span style="color:var(--muted);font-size:0.6rem">${pt.phone||'No phone'}</span>
+          </div>
+        `;
+        card.onclick = () => openPatientModal(pt.id);
+        cardArea.appendChild(card);
+      });
+    }
+  });
+  renderSummary();
+}
+
+function renderSummary() {
+  const bar = document.getElementById('summaryBar');
+  const total = patients.length;
+  const active = patients.filter(p=>p.stage!=='postop').length;
+  const completed = patients.filter(p=>p.stage==='completed'||p.stage==='postop').length;
+  const stalled = patients.filter(p=>daysInStage(p)>7&&p.stage!=='completed'&&p.stage!=='postop').length;
+  const urgent = patients.filter(p=>p.urgency==='urgent').length;
+  const paOverdue = patients.filter(p => p.preauth?.status==='pending' && p.insurer!=='Self-Pay' &&
+    p.preauth?.sentDate && Math.floor((Date.now()-new Date(p.preauth.sentDate).getTime())/86400000)>5).length;
+  bar.innerHTML = [
+    [total,'Total Patients'],
+    [active,'Active Cases'],
+    [completed,'Completed'],
+    [stalled,'Stalled >7d'],
+    [urgent,'Urgent'],
+    [patients.filter(p=>p.stage==='insurance').length,'Awaiting Pre-auth'],
+    [paOverdue,'Pre-auth Overdue'],
+  ].map(([n,l])=>`<div class="sum-item"><div class="sum-num" style="${l==='Pre-auth Overdue'&&n>0?'color:#ef9a9a':''}">${n}</div><div class="sum-label">${l}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// PATIENT MODAL
+// ═══════════════════════════════════════════════
+function openPatientModal(id) {
+  const pt = patients.find(p=>p.id===id);
+  if (!pt) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = pt.name;
+  document.getElementById('modalSub').textContent = `${pt.id} · ${pt.procedure}`;
+
+  const stageIdx = STAGES.findIndex(s=>s.id===pt.stage);
+  const nextStage = STAGES[stageIdx + 1];
+  const isLast = stageIdx === STAGES.length - 1;
+
+  // Progress bar HTML
+  const progressHtml = `
+    <div style="margin:12px 0 16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted)">Current Stage</div>
+        <div style="font-size:0.7rem;color:var(--muted)">${stageIdx+1} of ${STAGES.length}</div>
+      </div>
+      <div style="display:flex;gap:3px;margin-bottom:10px">
+        ${STAGES.map((s,i)=>`
+          <div style="flex:1;height:5px;border-radius:3px;background:${i<=stageIdx?s.color:'rgba(255,255,255,0.08)'}"></div>
+        `).join('')}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:0.95rem;font-weight:700;color:${STAGES[stageIdx].color}">${STAGES[stageIdx].name}</div>
+          <div style="font-size:0.65rem;color:var(--muted);margin-top:2px">${daysInStage(pt)} days in this stage · ${daysTotal(pt)} days total</div>
+        </div>
+        ${!isLast ? `
+          <button onclick="advanceStage('${id}')" style="
+            background:linear-gradient(135deg,${nextStage.color}22,${nextStage.color}11);
+            border:1px solid ${nextStage.color}55;
+            color:${nextStage.color};
+            padding:8px 16px;border-radius:8px;cursor:pointer;
+            font-family:'Outfit',sans-serif;font-size:0.75rem;font-weight:700;
+            display:flex;align-items:center;gap:6px;transition:.15s;
+          " onmouseover="this.style.background='${nextStage.color}33'" onmouseout="this.style.background='${nextStage.color}22'">
+            Advance to ${nextStage.name} →
+          </button>
+        ` : `
+          <div style="background:rgba(46,204,113,0.1);border:1px solid rgba(46,204,113,0.3);color:#2ecc71;padding:8px 16px;border-radius:8px;font-size:0.75rem;font-weight:700">
+            ✓ Pipeline Complete
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+
+  const auditHtml = auditTrail
+    .filter(a=>a.patientId===id)
+    .slice(0,10)
+    .map(a=>`
+      <div class="audit-entry">
+        <div class="audit-dot" style="background:${a.action==='Added'?'var(--gold)':a.action==='Moved'?'#64b5f6':a.action==='Note'?'#81c784':a.action==='Investigation'?'#a5d6a7':'#ce93d8'}"></div>
+        <div class="audit-content">
+          <div class="audit-action">${a.action}: ${a.detail}</div>
+          <div class="audit-meta">${fmtDate(a.timestamp)} · ${a.by}</div>
+          ${a.notes?`<div class="audit-note">"${a.notes}"</div>`:''}
+        </div>
+      </div>`).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="section-divider">📍 Pipeline Progress</div>
+    ${progressHtml}
+
+    <div class="section-divider">👤 Patient Demographics</div>
+    <div class="field-row">
+      <div class="field"><label>Full Name *</label><input id="ep_name" value="${esc(pt.name)}"></div>
+      <div class="field"><label>Date of Birth</label><input id="ep_dob" type="date" value="${esc(pt.dob||'')}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Email Address</label><input id="ep_email" type="email" value="${esc(pt.email||'')}" placeholder="patient@email.com"></div>
+      <div class="field"><label>Cellular / Phone</label><input id="ep_phone" value="${esc(pt.phone||'')}" placeholder="876-xxx-xxxx"></div>
+    </div>
+    <div class="field-row full">
+      <div class="field"><label>Address</label><input id="ep_address" value="${esc(pt.address||'')}" placeholder="Street, Parish"></div>
+    </div>
+
+    <div class="section-divider">🚨 Next of Kin / Emergency Contact</div>
+    <div class="field-row">
+      <div class="field"><label>NOK Full Name</label><input id="ep_nokname" value="${esc(pt.nokName||'')}" placeholder="Full name"></div>
+      <div class="field"><label>NOK Relationship</label><input id="ep_nokrel" value="${esc(pt.nokRelation||'')}" placeholder="e.g. Spouse, Mother"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>NOK Phone</label><input id="ep_nokphone" value="${esc(pt.nokPhone||'')}" placeholder="876-xxx-xxxx"></div>
+      <div class="field"></div>
+    </div>
+
+    <div class="section-divider">🏥 Clinical & Insurance Details</div>
+    <div class="field-row">
+      <div class="field"><label>Procedure</label><input id="ep_proc" value="${esc(pt.procedure)}"></div>
+      <div class="field"><label>Urgency</label>
+        <select id="ep_urg">
+          ${['elective','normal','urgent'].map(u=>`<option ${pt.urgency===u?'selected':''}>${u}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Insurer / Payment</label>
+        <select id="ep_ins">${INSURERS.map(i=>`<option ${pt.insurer===i?'selected':''}>${i}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Insurance / Member Number</label>
+        <input id="ep_insnum" value="${esc(pt.insuranceNumber||'')}" placeholder="e.g. GL-441209-M">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Referred By</label><input id="ep_ref" value="${esc(pt.referredBy||'')}"></div>
+      <div class="field"></div>
+    </div>
+
+    ${pt.insurer !== 'Self-Pay' ? `
+    <!-- ── INSURANCE PRE-AUTH BLOCK ── -->
+    <div class="preauth-block">
+      <div class="preauth-header">
+        <div class="preauth-title">🏥 Insurance Pre-Authorisation</div>
+        <span class="preauth-status ${pt.preauth?.status||'notsent'}">${PREAUTH_STATUSES.find(s=>s.id===(pt.preauth?.status||'notsent'))?.label||'Not Sent'}</span>
+      </div>
+      <div class="preauth-grid">
+        <div class="preauth-field">
+          <label>Pre-auth Status</label>
+          <select id="pa_status">
+            ${PREAUTH_STATUSES.map(s=>`<option value="${s.id}" ${(pt.preauth?.status||'notsent')===s.id?'selected':''}>${s.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="preauth-field">
+          <label>Auth / Ref Number</label>
+          <input id="pa_ref" value="${esc(pt.preauth?.refNumber||'')}" placeholder="e.g. GL-2026-4421">
+        </div>
+        <div class="preauth-field">
+          <label>Date Email / Letter Sent</label>
+          <input id="pa_sent" type="date" value="${pt.preauth?.sentDate||''}">
+        </div>
+        <div class="preauth-field">
+          <label>Date Response Received</label>
+          <input id="pa_resp" type="date" value="${pt.preauth?.responseDate||''}">
+        </div>
+        <div class="preauth-field preauth-note-field">
+          <label>Response / Notes from Insurer</label>
+          <input id="pa_notes" value="${esc(pt.preauth?.responseNotes||'')}" placeholder="e.g. Approved for laparoscopic myomectomy, valid 90 days">
+        </div>
+      </div>
+      ${pt.preauth?.history?.length ? `
+      <div class="preauth-timeline">
+        <div class="preauth-tl-title">Pre-auth History</div>
+        ${pt.preauth.history.map(h=>`
+          <div class="preauth-tl-item">
+            <div class="preauth-tl-dot" style="background:${h.action==='Approved'?'#2ecc71':h.action==='Declined'?'#ef9a9a':h.action==='Sent'||h.action==='Resubmitted'?'#ffb74d':'#ce93d8'}"></div>
+            <div class="preauth-tl-text"><strong>${h.action}</strong>${h.note?' — '+h.note:''}</div>
+            <div class="preauth-tl-date">${h.date}</div>
+          </div>`).join('')}
+      </div>` : ''}
+    </div>
+    ` : `<div style="font-size:0.72rem;color:var(--muted);margin:8px 0 12px;padding:10px;background:rgba(255,255,255,0.03);border-radius:6px">Self-pay patient — no insurance pre-authorisation required.</div>`}
+
+    <div class="field-row full">
+      <div class="field"><label>Add Note / Update</label>
+        <textarea id="ep_note" placeholder="Clinical notes, pre-auth status, next step…"></textarea>
+      </div>
+    </div>
+
+    <!-- ── INVESTIGATIONS ── -->
+    ${(()=>{
+      const invs = pt.investigations || defaultInvestigations();
+      const ordered  = invs.filter(i=>i.ordered).length;
+      const resulted = invs.filter(i=>i.status==='resulted'||i.status==='abnormal').length;
+      const abnormal = invs.filter(i=>i.status==='abnormal').length;
+      const progressLabel = ordered===0 ? 'None ordered' : `${resulted}/${ordered} resulted${abnormal>0?' · '+abnormal+' abnormal':''}`;
+      return `
+    <div class="section-divider">🔬 Investigations</div>
+    <div class="inv-block">
+      <div class="inv-header">
+        <div class="inv-title">🔬 Pre-operative Investigations</div>
+        <span class="inv-progress-pill" id="invProgressPill">${progressLabel}</span>
+      </div>
+      ${INV_GROUPS.map(g => `
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.62rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin-bottom:6px;padding-left:4px">${g.group}</div>
+          <div class="inv-col-label"><span>Investigation</span><span>Date Ordered</span><span>Date Resulted</span><span>Status</span></div>
+          <div class="inv-grid">
+            ${g.items.map(iname => {
+              const inv = invs.find(x=>x.name===iname) || { name:iname, ordered:false, dateOrdered:'', dateResulted:'', status:'pending', result:'' };
+              const safeId = iname.replace(/[^a-zA-Z0-9]/g,'_');
+              return `<div class="inv-row" id="invrow_${safeId}">
+                <div class="inv-name">
+                  <div class="inv-check ${inv.ordered?(inv.status==='abnormal'?'abnormal':inv.status==='resulted'?'done':'pending'):''}"
+                    onclick="toggleInv('${id}','${iname.replace(/'/g,"\\'")}',this)"
+                    title="${inv.ordered?'Click to unorder':'Click to order'}">
+                    ${inv.ordered?(inv.status==='resulted'||inv.status==='abnormal'?'✓':'…'):''}
+                  </div>
+                  <span style="font-size:0.73rem">${iname}</span>
+                </div>
+                <input class="inv-date-input" type="date" id="invord_${safeId}" value="${inv.dateOrdered||''}"
+                  onchange="updateInvDate('${id}','${iname.replace(/'/g,"\\'")}','ordered',this.value)"
+                  placeholder="—" ${!inv.ordered?'disabled':''}>
+                <input class="inv-date-input" type="date" id="invres_${safeId}" value="${inv.dateResulted||''}"
+                  onchange="updateInvDate('${id}','${iname.replace(/'/g,"\\'")}','resulted',this.value)"
+                  placeholder="—" ${!inv.ordered?'disabled':''}>
+                <select class="inv-status-sel" id="invstat_${safeId}"
+                  onchange="updateInvStatus('${id}','${iname.replace(/'/g,"\\'")}',this.value)"
+                  ${!inv.ordered?'disabled':''}>
+                  <option value="pending"  ${inv.status==='pending' ?'selected':''}>Pending</option>
+                  <option value="resulted" ${inv.status==='resulted'?'selected':''}>Resulted ✓</option>
+                  <option value="abnormal" ${inv.status==='abnormal'?'selected':''}>Abnormal ⚠</option>
+                  <option value="refused"  ${inv.status==='refused' ?'selected':''}>Refused</option>
+                  <option value="na"       ${inv.status==='na'      ?'selected':''}>N/A</option>
+                </select>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+    `})()}
+
+    <!-- ── RESULTS UPLOAD ── -->
+    <div class="section-divider">📄 Investigation Results</div>
+    <div class="results-block">
+      <div class="results-header">
+        <div class="results-title">📄 Uploaded Results</div>
+        <span class="results-count" id="resultsCount_${id}">${(pt.results||[]).length} file${(pt.results||[]).length!==1?'s':''}</span>
+      </div>
+
+      <select class="result-upload-select" id="resultInvSelect_${id}">
+        <option value="">Select investigation to attach result to…</option>
+        ${ALL_INVS.map(n=>`<option value="${n}">${n}</option>`).join('')}
+        <option value="Other">Other / General Report</option>
+      </select>
+
+      <div class="result-upload-area">
+        <input type="file" accept=".pdf,image/*" onchange="uploadResult('${id}', this)">
+        <div class="result-upload-label">📁 <span>Click to upload</span> or drag a PDF here</div>
+        <div class="upload-progress" id="uploadProgress_${id}">
+          <div class="upload-progress-fill" id="uploadProgressFill_${id}" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="result-list" id="resultList_${id}">
+        ${(pt.results||[]).length === 0
+          ? '<div style="font-size:0.72rem;color:var(--muted);text-align:center;padding:8px">No results uploaded yet</div>'
+          : (pt.results||[]).map(r=>`
+            <div class="result-item">
+              <div class="result-item-icon">📄</div>
+              <div class="result-item-info">
+                <div class="result-item-name">${r.investigation||'Report'} — ${r.filename}</div>
+                <div class="result-item-meta">Uploaded ${r.uploadedAt||'—'}</div>
+              </div>
+              <div class="result-item-actions">
+                <a class="btn-result-view" href="${r.url}" target="_blank">👁 View</a>
+                <a class="btn-result-dl" href="${r.url}" download="${r.filename}">⬇ Download</a>
+                <button class="btn-result-del" onclick="deleteResult('${id}','${r.filename}')">✕</button>
+              </div>
+            </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="audit-log">
+      <div class="audit-title">📋 Patient Audit Trail</div>
+      ${auditHtml || '<div class="empty" style="padding:10px">No history yet</div>'}
+    </div>
+  `;
+
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn btn-ghost" onclick="deletePatient('${id}')">Remove</button>
+    <button class="btn btn-outline" onclick="addNote('${id}')">Save Note</button>
+    <button class="btn btn-gold" onclick="saveEdits('${id}')">Save Changes</button>
+  `;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function movePatient(id, newStage) {
+  const pt = patients.find(p=>p.id===id);
+  if (!pt || pt.stage === newStage) return;
+  const oldStage = pt.stage;
+  pt.stage = newStage;
+  pt.stageChangedAt = Date.now();
+  pt.history.push({ from:oldStage, to:newStage, at:Date.now() });
+  logAudit({ patientId:id, patientName:pt.name, action:'Moved', detail:`${stageLabel(oldStage)} → ${stageLabel(newStage)}`, by:'Dr. Rockhead', notes:'' });
+  toast(`${pt.name} moved to ${stageLabel(newStage)}`);
+  closeModal();
+  renderPipeline();
+}
+
+function addNote(id) {
+  const pt = patients.find(p=>p.id===id);
+  const note = document.getElementById('ep_note')?.value?.trim();
+  if (!note) return toast('Enter a note first');
+  logAudit({ patientId:id, patientName:pt.name, action:'Note', detail:'Clinical note added', by:'Dr. Rockhead', notes:note });
+  pt.notes = note;
+  toast('Note saved');
+  openPatientModal(id);
+}
+
+function getInv(pt, name) {
+  if (!pt.investigations) pt.investigations = defaultInvestigations();
+  let inv = pt.investigations.find(i=>i.name===name);
+  if (!inv) { inv = { name, ordered:false, dateOrdered:'', dateResulted:'', status:'pending', result:'' }; pt.investigations.push(inv); }
+  return inv;
+}
+
+function toggleInv(id, name, el) {
+  const pt = patients.find(p=>p.id===id);
+  const inv = getInv(pt, name);
+  inv.ordered = !inv.ordered;
+  if (inv.ordered && !inv.dateOrdered) inv.dateOrdered = new Date().toISOString().slice(0,10);
+  logAudit({ patientId:id, patientName:pt.name, action:'Investigation', detail:`${inv.ordered?'Ordered':'Unordered'}: ${name}`, by:'Dr. Rockhead', notes:'' });
+  updateInvPill(pt);
+  // Update the row UI without full re-render
+  const safeId = name.replace(/[^a-zA-Z0-9]/g,'_');
+  const check = el;
+  check.className = `inv-check ${inv.ordered?'pending':''}`;
+  check.textContent = inv.ordered ? '…' : '';
+  const ordEl  = document.getElementById('invord_'+safeId);
+  const resEl  = document.getElementById('invres_'+safeId);
+  const statEl = document.getElementById('invstat_'+safeId);
+  if (ordEl)  { ordEl.disabled  = !inv.ordered; if(inv.ordered) ordEl.value = inv.dateOrdered; }
+  if (resEl)  { resEl.disabled  = !inv.ordered; }
+  if (statEl) { statEl.disabled = !inv.ordered; }
+  toast(inv.ordered ? `${name} ordered` : `${name} removed`);
+}
+
+function updateInvDate(id, name, field, value) {
+  const pt = patients.find(p=>p.id===id);
+  const inv = getInv(pt, name);
+  if (field==='ordered')  inv.dateOrdered  = value;
+  if (field==='resulted') inv.dateResulted = value;
+  updateInvPill(pt);
+}
+
+function updateInvStatus(id, name, value) {
+  const pt = patients.find(p=>p.id===id);
+  const inv = getInv(pt, name);
+  const old = inv.status;
+  inv.status = value;
+  if ((value==='resulted'||value==='abnormal') && !inv.dateResulted) inv.dateResulted = new Date().toISOString().slice(0,10);
+  // Update check box colour
+  const safeId = name.replace(/[^a-zA-Z0-9]/g,'_');
+  const check  = document.querySelector(`#invrow_${safeId} .inv-check`);
+  if (check) {
+    check.className = `inv-check ${value==='abnormal'?'abnormal':value==='resulted'?'done':'pending'}`;
+    check.textContent = (value==='resulted'||value==='abnormal') ? '✓' : '…';
+  }
+  if (value==='abnormal') logAudit({ patientId:id, patientName:pt.name, action:'Investigation', detail:`Abnormal result: ${name}`, by:'Dr. Rockhead', notes:'' });
+  updateInvPill(pt);
+}
+
+function updateInvPill(pt) {
+  const invs = pt.investigations || [];
+  const ordered  = invs.filter(i=>i.ordered).length;
+  const resulted = invs.filter(i=>i.status==='resulted'||i.status==='abnormal').length;
+  const abnormal = invs.filter(i=>i.status==='abnormal').length;
+  const pill = document.getElementById('invProgressPill');
+  if (pill) {
+    pill.textContent = ordered===0 ? 'None ordered' : `${resulted}/${ordered} resulted${abnormal>0?' · '+abnormal+' abnormal':''}`;
+    pill.style.color = abnormal>0 ? '#ef9a9a' : resulted===ordered&&ordered>0 ? '#2ecc71' : '#81c784';
+    pill.style.borderColor = abnormal>0 ? 'rgba(239,83,80,0.3)' : resulted===ordered&&ordered>0 ? 'rgba(46,204,113,0.3)' : 'rgba(129,199,132,0.25)';
+  }
+}
+
+function saveEdits(id) {
+  const pt = patients.find(p=>p.id===id);
+  const changes = [];
+
+  // Demographics
+  const name    = document.getElementById('ep_name')?.value?.trim();
+  const dob     = document.getElementById('ep_dob')?.value||'';
+  const email   = document.getElementById('ep_email')?.value?.trim()||'';
+  const phone   = document.getElementById('ep_phone')?.value?.trim()||'';
+  const address = document.getElementById('ep_address')?.value?.trim()||'';
+  const nokName = document.getElementById('ep_nokname')?.value?.trim()||'';
+  const nokRel  = document.getElementById('ep_nokrel')?.value?.trim()||'';
+  const nokPh   = document.getElementById('ep_nokphone')?.value?.trim()||'';
+
+  // Clinical
+  const proc    = document.getElementById('ep_proc')?.value?.trim();
+  const urg     = document.getElementById('ep_urg')?.value;
+  const ins     = document.getElementById('ep_ins')?.value;
+  const insNum  = document.getElementById('ep_insnum')?.value?.trim()||'';
+  const ref     = document.getElementById('ep_ref')?.value?.trim();
+  const note    = document.getElementById('ep_note')?.value?.trim();
+
+  if (name && name!==pt.name)               { changes.push(`Name: ${pt.name}→${name}`);             pt.name=name; }
+  if (dob!==pt.dob)                          { changes.push(`DOB updated`);                           pt.dob=dob; }
+  if (email!==(pt.email||''))                { changes.push(`Email updated`);                         pt.email=email; }
+  if (phone!==(pt.phone||''))                { changes.push(`Phone updated`);                         pt.phone=phone; }
+  if (address!==(pt.address||''))            { changes.push(`Address updated`);                       pt.address=address; }
+  if (nokName!==(pt.nokName||''))            { changes.push(`NOK: ${nokName}`);                       pt.nokName=nokName; }
+  if (nokRel!==(pt.nokRelation||''))         { pt.nokRelation=nokRel; }
+  if (nokPh!==(pt.nokPhone||''))             { pt.nokPhone=nokPh; }
+  if (proc && proc!==pt.procedure)           { changes.push(`Procedure: ${pt.procedure}→${proc}`);   pt.procedure=proc; }
+  if (urg!==pt.urgency)                      { changes.push(`Urgency: ${pt.urgency}→${urg}`);        pt.urgency=urg; }
+  if (ins!==pt.insurer)                      { changes.push(`Insurer: ${pt.insurer}→${ins}`);        pt.insurer=ins; }
+  if (insNum!==(pt.insuranceNumber||''))     { changes.push(`Insurance No: ${insNum}`);               pt.insuranceNumber=insNum; }
+  if (ref!==pt.referredBy)                   { changes.push(`Referral: ${ref}`);                     pt.referredBy=ref; }
+
+  // Pre-auth changes
+  if (ins !== 'Self-Pay' && document.getElementById('pa_status')) {
+    const pa = pt.preauth || { status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] };
+    const newStatus   = document.getElementById('pa_status')?.value || 'notsent';
+    const newSent     = document.getElementById('pa_sent')?.value   || '';
+    const newResp     = document.getElementById('pa_resp')?.value   || '';
+    const newRef      = document.getElementById('pa_ref')?.value?.trim()  || '';
+    const newNotes    = document.getElementById('pa_notes')?.value?.trim()|| '';
+    const today       = new Date().toISOString().slice(0,10);
+
+    if (newStatus !== pa.status) {
+      changes.push(`Pre-auth status: ${pa.status}→${newStatus}`);
+      pa.history = pa.history || [];
+      const actionLabel = {approved:'Approved',declined:'Declined',pending:'Sent',resubmit:'Resubmitted',notsent:'Reset'}[newStatus]||newStatus;
+      pa.history.push({ action:actionLabel, date:today, note: newNotes||'' });
+      if (newStatus==='pending' && !newSent)                              { pa.sentDate = today; }
+      if ((newStatus==='approved'||newStatus==='declined') && !newResp)  { pa.responseDate = today; }
+    }
+    if (newSent  !== pa.sentDate)     { changes.push(`Pre-auth sent: ${newSent}`);    pa.sentDate=newSent; }
+    if (newResp  !== pa.responseDate) { changes.push(`Response date: ${newResp}`);    pa.responseDate=newResp; }
+    if (newRef   !== pa.refNumber)    { changes.push(`Auth ref: ${newRef}`);           pa.refNumber=newRef; }
+    pa.responseNotes = newNotes;
+    pa.status = newStatus;
+    pt.preauth = pa;
+  }
+
+  if (changes.length) logAudit({ patientId:id, patientName:pt.name, action:'Edited', detail:changes.join('; '), by:'Dr. Rockhead', notes:note||'' });
+  else if (note) { addNote(id); return; }
+  closeModal();
+  renderPipeline();
+  toast('Patient record updated');
+}
+
+function deletePatient(id) {
+  const pt = patients.find(p=>p.id===id);
+  if (!confirm(`Remove ${pt.name} from pipeline?`)) return;
+  logAudit({ patientId:id, patientName:pt.name, action:'Removed', detail:'Patient removed from pipeline', by:'Dr. Rockhead', notes:'' });
+  patients = patients.filter(p=>p.id!==id);
+  closeModal();
+  renderPipeline();
+  toast(`${pt.name} removed`);
+}
+
+// ═══════════════════════════════════════════════
+// ADD MODAL
+// ═══════════════════════════════════════════════
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'New Patient';
+  document.getElementById('modalSub').textContent = 'Add patient to surgical pipeline';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="section-divider">👤 Patient Demographics</div>
+    <div class="field-row">
+      <div class="field"><label>Full Name *</label><input id="np_name" placeholder="e.g. Michelle Thompson"></div>
+      <div class="field"><label>Date of Birth</label><input id="np_dob" type="date"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Email Address</label><input id="np_email" type="email" placeholder="patient@email.com"></div>
+      <div class="field"><label>Cellular / Phone *</label><input id="np_phone" placeholder="876-xxx-xxxx"></div>
+    </div>
+    <div class="field-row full">
+      <div class="field"><label>Address</label><input id="np_address" placeholder="Street, Parish"></div>
+    </div>
+
+    <div class="section-divider">🚨 Next of Kin / Emergency Contact</div>
+    <div class="field-row">
+      <div class="field"><label>NOK Full Name</label><input id="np_nokname" placeholder="Full name"></div>
+      <div class="field"><label>NOK Relationship</label><input id="np_nokrel" placeholder="e.g. Spouse, Mother, Sister"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>NOK Phone</label><input id="np_nokphone" placeholder="876-xxx-xxxx"></div>
+      <div class="field"></div>
+    </div>
+
+    <div class="section-divider">🏥 Clinical & Insurance Details</div>
+    <div class="field-row full">
+      <div class="field"><label>Procedure *</label>
+        <select id="np_proc">
+          <option value="">Select procedure…</option>
+          ${PROCEDURES.map(p=>`<option>${p}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Urgency</label>
+        <select id="np_urg">
+          <option value="elective">Elective</option>
+          <option value="normal" selected>Normal</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+      <div class="field" style="justify-content:flex-end">
+        <label>Entry Point</label>
+        <div style="background:rgba(200,168,75,0.1);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:0.78rem;color:var(--gold2)">📍 Referral / Presentation</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Insurer / Payment</label>
+        <select id="np_ins">${INSURERS.map(i=>`<option>${i}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Insurance / Member Number</label>
+        <input id="np_insnum" placeholder="e.g. GL-441209-M">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Referred By</label>
+        <input id="np_ref" placeholder="e.g. Dr. S. Brown (GP)">
+      </div>
+      <div class="field"></div>
+    </div>
+    <div class="field-row full">
+      <div class="field"><label>Initial Clinical Notes</label>
+        <textarea id="np_notes" placeholder="Presenting complaint, key history, reason for referral…"></textarea>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-gold" onclick="submitNewPatient()">Add to Pipeline</button>
+  `;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function submitNewPatient() {
+  const name  = document.getElementById('np_name')?.value?.trim();
+  const proc  = document.getElementById('np_proc')?.value;
+  if (!name) return toast('Patient name is required');
+  if (!proc) return toast('Please select a procedure');
+  addPatient({
+    name,
+    dob:            document.getElementById('np_dob')?.value||'',
+    email:          document.getElementById('np_email')?.value?.trim()||'',
+    phone:          document.getElementById('np_phone')?.value?.trim()||'',
+    address:        document.getElementById('np_address')?.value?.trim()||'',
+    nokName:        document.getElementById('np_nokname')?.value?.trim()||'',
+    nokRelation:    document.getElementById('np_nokrel')?.value?.trim()||'',
+    nokPhone:       document.getElementById('np_nokphone')?.value?.trim()||'',
+    procedure:      proc,
+    stage:          'referral',
+    insurer:        document.getElementById('np_ins')?.value||'Self-Pay',
+    insuranceNumber:document.getElementById('np_insnum')?.value?.trim()||'',
+    referredBy:     document.getElementById('np_ref')?.value?.trim()||'',
+    urgency:        document.getElementById('np_urg')?.value||'normal',
+    notes:          document.getElementById('np_notes')?.value?.trim()||'',
+  });
+  closeModal();
+  renderPipeline();
+  toast(`${name} added to pipeline at Referral / Presentation`);
+}
+
+// ═══════════════════════════════════════════════
+// AUDIT TABLE
+// ═══════════════════════════════════════════════
+function renderAudit() {
+  const search = document.getElementById('auditSearch')?.value?.toLowerCase()||'';
+  const stageF = document.getElementById('auditStage')?.value||'';
+  const actionF = document.getElementById('auditAction')?.value||'';
+
+  // populate stage filter
+  const stageSelect = document.getElementById('auditStage');
+  if (stageSelect.options.length === 1) {
+    STAGES.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = s.name;
+      stageSelect.appendChild(o);
+    });
+  }
+
+  let rows = [...auditTrail];
+  if (search) rows = rows.filter(r =>
+    r.patientName?.toLowerCase().includes(search) ||
+    r.detail?.toLowerCase().includes(search) ||
+    r.notes?.toLowerCase().includes(search)
+  );
+  if (actionF) rows = rows.filter(r => r.action === actionF);
+
+  const tbody = document.getElementById('auditBody');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">No records match</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const actionColor = {Added:'#a5d6a7',Moved:'#64b5f6',Note:'#81c784',Edited:'#ffb74d',Removed:'#ef9a9a',Investigation:'#a5d6a7'}[r.action]||'#ccc';
+    return `<tr>
+      <td><strong>${r.seq}</strong></td>
+      <td>${fmtDate(r.timestamp)}</td>
+      <td><strong>${r.patientName}</strong><br><span style="color:var(--muted);font-size:0.65rem">${r.patientId}</span></td>
+      <td><span class="stage-chip" style="background:${actionColor}22;color:${actionColor};border:1px solid ${actionColor}44">${r.action}</span></td>
+      <td>${r.detail||'—'}</td>
+      <td>${r.by||'—'}</td>
+      <td style="color:#99aabb;font-style:italic">${r.notes||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportAudit() {
+  const headers = ['Seq','Timestamp','PatientID','Patient','Action','Detail','By','Notes'];
+  const rows = auditTrail.map(r => [r.seq, fmtDate(r.timestamp), r.patientId, r.patientName, r.action, r.detail, r.by, r.notes||''].map(v=>`"${v}"`).join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'amadeo-audit-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  toast('Audit log exported');
+}
+
+// ═══════════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════════
+function renderAnalytics() {
+  const avgDays = patients.length ? Math.round(patients.reduce((s,p)=>s+daysTotal(p),0)/patients.length) : 0;
+  const completed = patients.filter(p=>p.stage==='completed'||p.stage==='postop');
+  const stalled = patients.filter(p=>daysInStage(p)>7&&p.stage!=='completed'&&p.stage!=='postop');
+  const convRate = patients.length ? Math.round((completed.length/patients.length)*100) : 0;
+
+  document.getElementById('analyticsGrid').innerHTML = [
+    ['Total in Pipeline', patients.length, 'active patients across all stages'],
+    ['Avg Days in Pipeline', avgDays+'d', 'from first presentation'],
+    ['Conversion Rate', convRate+'%', 'reached surgery/post-op'],
+    ['Stalled Cases', stalled.length, 'patients >7 days in same stage'],
+    ['Insurance Pending', patients.filter(p=>p.stage==='insurance').length, 'awaiting pre-authorisation'],
+    ['Surgery Scheduled', patients.filter(p=>p.stage==='scheduled').length, 'confirmed on surgical list'],
+  ].map(([l,v,s])=>`<div class="an-card"><div class="an-label">${l}</div><div class="an-value">${v}</div><div class="an-sub">${s}</div></div>`).join('');
+
+  const paOverdueList = patients.filter(p => p.preauth?.status==='pending' && p.insurer!=='Self-Pay' &&
+    p.preauth?.sentDate && Math.floor((Date.now()-new Date(p.preauth.sentDate).getTime())/86400000)>5);
+  const paApproved = patients.filter(p=>p.preauth?.status==='approved').length;
+  const paDeclined = patients.filter(p=>p.preauth?.status==='declined').length;
+  const paPending  = patients.filter(p=>p.preauth?.status==='pending').length;
+  const paNotSent  = patients.filter(p=>p.insurer!=='Self-Pay'&&(!p.preauth||p.preauth.status==='notsent')).length;
+  const maxCount   = Math.max(...STAGES.map(s=>patients.filter(p=>p.stage===s.id).length), 1);
+
+  document.getElementById('analyticsGrid').innerHTML = [
+    ['Total in Pipeline', patients.length, 'active patients across all stages'],
+    ['Avg Days in Pipeline', avgDays+'d', 'from first presentation'],
+    ['Conversion Rate', convRate+'%', 'reached surgery/post-op'],
+    ['Stalled Cases', stalled.length, 'patients >7 days in same stage'],
+    ['Pre-auth Approved', paApproved, 'insurance authorisations confirmed'],
+    ['Pre-auth Overdue', paOverdueList.length, 'sent >5 days ago, no response yet'],
+  ].map(([l,v,s],i)=>`<div class="an-card" ${i===5&&paOverdueList.length>0?'style="border-color:rgba(239,83,80,0.4)"':''}><div class="an-label">${l}</div><div class="an-value" ${i===5&&paOverdueList.length>0?'style="color:#ef9a9a"':''}>${v}</div><div class="an-sub">${s}</div></div>`).join('');
+
+  // Pre-auth status breakdown panel
+  const paHtml = `
+    <div class="funnel-chart" style="margin-top:16px;border-color:rgba(255,183,77,0.25)">
+      <div class="funnel-title" style="color:#ffb74d">🏥 Pre-Authorisation Status Breakdown</div>
+      ${[
+        ['Approved',  paApproved,  '#2ecc71'],
+        ['Sent — Awaiting', paPending,   '#ffb74d'],
+        ['Overdue (>5d)', paOverdueList.length, '#ef9a9a'],
+        ['Not Yet Sent',  paNotSent,   '#7aa'],
+        ['Declined',  paDeclined,  '#e74c3c'],
+      ].map(([label,count,color])=>{
+        const w = Math.round((count/Math.max(patients.filter(p=>p.insurer!=='Self-Pay').length,1))*100);
+        return `<div class="funnel-row">
+          <div class="funnel-label"><strong style="color:${color}">${label}</strong><span>${count} patient${count!==1?'s':''}</span></div>
+          <div class="funnel-bar-track">
+            <div class="funnel-bar-fill" style="width:${w}%;background:${color};min-width:${count>0?'28px':'0'}">${count>0?count:''}</div>
+          </div>
+        </div>`;
+      }).join('')}
+      ${paOverdueList.length ? `
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border2)">
+          <div class="stall-title" style="margin-bottom:10px">⚠ Overdue Pre-auth — Follow Up Now</div>
+          ${paOverdueList.map(p=>{
+            const d = Math.floor((Date.now()-new Date(p.preauth.sentDate).getTime())/86400000);
+            return `<div class="stall-item">
+              <div>
+                <div class="stall-name">${p.name} <span style="color:var(--muted);font-size:0.65rem">${p.id}</span></div>
+                <div class="stall-stage">${p.procedure} · ${p.insurer} · Ref: ${p.preauth.refNumber||'—'}</div>
+              </div>
+              <div class="stall-days">${d}d waiting</div>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+    </div>`;
+
+  document.getElementById('funnelChart').innerHTML = `
+    <div class="funnel-title">Patient Distribution by Stage</div>
+    ${STAGES.map(s=>{
+      const count = patients.filter(p=>p.stage===s.id).length;
+      const pct = Math.round((count/Math.max(patients.length,1))*100);
+      const barW = Math.round((count/maxCount)*100);
+      return `<div class="funnel-row">
+        <div class="funnel-label"><strong>${s.name}</strong><span>${count} patient${count!==1?'s':''} (${pct}%)</span></div>
+        <div class="funnel-bar-track">
+          <div class="funnel-bar-fill" style="width:${barW}%;background:${s.color};min-width:${count>0?'28px':'0'}">${count>0?count:''}</div>
+        </div>
+      </div>`;
+    }).join('')}
+  ` + paHtml;
+
+  const sorted = [...patients].filter(p=>p.stage!=='completed'&&p.stage!=='postop').sort((a,b)=>daysInStage(b)-daysInStage(a)).slice(0,6);
+  document.getElementById('stallSection').innerHTML = `
+    <div class="stall-title">⚠ Patients Needing Attention (Longest in Stage)</div>
+    ${sorted.length ? sorted.map(p=>`
+      <div class="stall-item">
+        <div>
+          <div class="stall-name">${p.name} <span style="color:var(--muted);font-size:0.65rem">${p.id}</span></div>
+          <div class="stall-stage">${p.procedure} · ${stageLabel(p.stage)}</div>
+        </div>
+        <div class="stall-days">${daysInStage(p)}d in stage</div>
+      </div>`).join('') : '<div class="empty">No stalled cases — pipeline flowing well ✓</div>'}
+  `;
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION & UTILS
+// ═══════════════════════════════════════════════
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.getElementById('tab-'+view).classList.add('active');
+  if (view==='audit') renderAudit();
+  if (view==='analytics') renderAnalytics();
+  if (view==='reminders') renderReminders();
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function overlayClick(e) { if (e.target===document.getElementById('overlay')) closeModal(); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.style.display = 'block';
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.style.display='none', 2400);
+}
+function esc(str) { return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-JM',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-JM',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ═══════════════════════════════════════════════
+// SUPABASE CLOUD SYNC
+// ═══════════════════════════════════════════════
+const SUPA_URL = 'https://qzcykcgbzqhaqvuedtli.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF6Y3lrY2dienFoYXF2dWVkdGxpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NDcwNzQsImV4cCI6MjA5MTAyMzA3NH0.riCQJduvht70JOprZBXKqRpHllvwLP8POsVrS3W7xNY';
+
+// Initialise Supabase JS client - use window.supabase to ensure library is loaded
+function getSupaClient() {
+  if (!window._supa) {
+    if (typeof supabase !== 'undefined') {
+      window._supa = supabase.createClient(SUPA_URL, SUPA_KEY);
+    } else if (window.supabase) {
+      window._supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+    }
+  }
+  return window._supa;
+}
+
+const headers = {
+  'Content-Type': 'application/json',
+  'apikey': SUPA_KEY,
+  'Authorization': 'Bearer ' + SUPA_KEY,
+  'Prefer': 'return=minimal',
+};
+
+function ptToRow(pt) {
+  return {
+    id: pt.id,
+    name: pt.name,
+    dob: pt.dob||'',
+    email: pt.email||'',
+    phone: pt.phone||'',
+    address: pt.address||'',
+    nok_name: pt.nokName||'',
+    nok_relation: pt.nokRelation||'',
+    nok_phone: pt.nokPhone||'',
+    insurance_number: pt.insuranceNumber||'',
+    procedure: pt.procedure||'',
+    stage: pt.stage||'referral',
+    insurer: pt.insurer||'Self-Pay',
+    referred_by: pt.referredBy||'',
+    urgency: pt.urgency||'normal',
+    notes: pt.notes||'',
+    added_at: pt.addedAt||Date.now(),
+    stage_changed_at: pt.stageChangedAt||Date.now(),
+    history: pt.history||[],
+    preauth: pt.preauth||{},
+    investigations: pt.investigations||[],
+    results: pt.results||[],
+  };
+}
+
+function rowToPt(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    dob: row.dob||'',
+    email: row.email||'',
+    phone: row.phone||'',
+    address: row.address||'',
+    nokName: row.nok_name||'',
+    nokRelation: row.nok_relation||'',
+    nokPhone: row.nok_phone||'',
+    insuranceNumber: row.insurance_number||'',
+    procedure: row.procedure||'',
+    stage: row.stage||'referral',
+    insurer: row.insurer||'Self-Pay',
+    referredBy: row.referred_by||'',
+    urgency: row.urgency||'normal',
+    notes: row.notes||'',
+    addedAt: row.added_at||Date.now(),
+    stageChangedAt: row.stage_changed_at||Date.now(),
+    history: row.history||[],
+    preauth: row.preauth||{status:'notsent',sentDate:'',responseDate:'',refNumber:'',responseNotes:'',history:[]},
+    investigations: row.investigations||defaultInvestigations(),
+    results: row.results||[],
+  };
+}
+
+async function dbLoadAll() {
+  setConnStatus('loading');
+  try {
+    const supa = getSupaClient();
+    if (!supa) throw new Error('Supabase client not initialised');
+    
+    const { data: ptRows, error: ptErr } = await supa
+      .from('patients').select('*').order('added_at', { ascending: true });
+    if (ptErr) throw ptErr;
+
+    const { data: auRows, error: auErr } = await supa
+      .from('audit_trail').select('*').order('seq', { ascending: false }).limit(500);
+    if (auErr) throw auErr;
+
+    patients = ptRows.map(rowToPt);
+    auditTrail = auRows.map(r=>({
+      seq: r.seq, patientId: r.patient_id, patientName: r.patient_name,
+      action: r.action, detail: r.detail, by: r.by_user,
+      notes: r.notes||'', timestamp: r.timestamp,
+    }));
+    if (patients.length) {
+      const maxN = patients.map(p=>parseInt(p.id.replace('AMG-',''))||0);
+      ptCounter = Math.max(...maxN) + 1;
+    }
+    if (auditTrail.length) auditCounter = auditTrail[0].seq + 1;
+    setConnStatus('online');
+    renderPipeline();
+  } catch(e) {
+    setConnStatus('error');
+    console.error('Supabase load error:', e);
+    toast('⚠ Could not connect — ' + e.message);
+  }
+}
+
+async function dbSavePatient(pt) {
+  try {
+    const supa = getSupaClient();
+    const { error } = await supa.from('patients').upsert(ptToRow(pt), { onConflict: 'id' });
+    if (error) throw error;
+    return true;
+  } catch(e) { console.error('Save patient error:', e); toast('⚠ Cloud save failed: ' + e.message); return false; }
+}
+
+async function dbUpdatePatient(pt) {
+  try {
+    const supa = getSupaClient();
+    const { error } = await supa.from('patients').update(ptToRow(pt)).eq('id', pt.id);
+    if (error) throw error;
+    return true;
+  } catch(e) { console.error('Update patient error:', e); toast('⚠ Cloud update failed: ' + e.message); return false; }
+}
+
+async function dbDeletePatient(id) {
+  try {
+    const supa = getSupaClient();
+    const { error } = await supa.from('patients').delete().eq('id', id);
+    if (error) throw error;
+  } catch(e) { console.error('Delete error:', e); }
+}
+
+async function dbLogAudit(entry) {
+  try {
+    const supa = getSupaClient();
+    const { error } = await supa.from('audit_trail').insert({
+      patient_id: entry.patientId, patient_name: entry.patientName,
+      action: entry.action, detail: entry.detail,
+      by_user: entry.by, notes: entry.notes||'', timestamp: entry.timestamp,
+    });
+    if (error) throw error;
+  } catch(e) { console.error('Audit log error:', e); }
+}
+
+// Override logAudit to also write to cloud
+const _origLogAudit = logAudit;
+function logAudit(entry, timestamp=Date.now()) {
+  entry.timestamp = timestamp;
+  auditTrail.unshift({ seq: auditCounter++, ...entry });
+  dbLogAudit({ ...entry });
+}
+
+// Override addPatient to also save to cloud
+const _origAddPatient = addPatient;
+function addPatient(data, timestamp=Date.now()) {
+  const id = 'AMG-' + String(ptCounter).padStart(4,'0');
+  ptCounter++;
+  const pt = {
+    id, ...data,
+    addedAt: timestamp,
+    stageChangedAt: timestamp,
+    history:[],
+    preauth: data.preauth || { status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] },
+    investigations: data.investigations || defaultInvestigations(),
+  };
+  patients.push(pt);
+  logAudit({ patientId:id, patientName:data.name, action:'Added', detail:`Entered at: ${stageLabel(data.stage)}`, by:'Dr. Rockhead', notes:data.notes||'' }, timestamp);
+  dbSavePatient(pt);
+}
+
+// Override movePatient to sync
+const _origMovePatient = movePatient;
+function advanceStage(id) {
+  const pt = patients.find(p=>p.id===id);
+  if (!pt) return;
+  const stageIdx = STAGES.findIndex(s=>s.id===pt.stage);
+  if (stageIdx === STAGES.length - 1) return toast('Patient has completed the pipeline');
+  const nextStage = STAGES[stageIdx + 1];
+
+  // Warn if insurance not approved before scheduling surgery
+  if (nextStage.id === 'scheduled' && pt.insurer !== 'Self-Pay' && pt.preauth?.status !== 'approved') {
+    if (!confirm(`⚠ Pre-authorisation is not yet approved for ${pt.insurer}.\n\nAre you sure you want to advance to Surgery Scheduled without insurance approval?`)) return;
+  }
+
+  const oldStage = pt.stage;
+  pt.stage = nextStage.id;
+  pt.stageChangedAt = Date.now();
+  pt.history.push({ from:oldStage, to:nextStage.id, at:Date.now() });
+  logAudit({ patientId:id, patientName:pt.name, action:'Moved', detail:`${stageLabel(oldStage)} → ${stageLabel(nextStage.id)}`, by:'Dr. Rockhead', notes:'' });
+  dbUpdatePatient(pt);
+  toast(`✓ ${pt.name} advanced to ${nextStage.name}`);
+  renderPipeline();
+  openPatientModal(id); // refresh modal to show new stage
+}
+
+function movePatient(id, newStage) {
+  const pt = patients.find(p=>p.id===id);
+  if (!pt || pt.stage === newStage) return;
+  const oldStage = pt.stage;
+  pt.stage = newStage;
+  pt.stageChangedAt = Date.now();
+  pt.history.push({ from:oldStage, to:newStage, at:Date.now() });
+  logAudit({ patientId:id, patientName:pt.name, action:'Moved', detail:`${stageLabel(oldStage)} → ${stageLabel(newStage)}`, by:'Dr. Rockhead', notes:'' });
+  toast(`${pt.name} moved to ${stageLabel(newStage)}`);
+  dbUpdatePatient(pt);
+  closeModal();
+  renderPipeline();
+}
+
+// Override deletePatient to sync
+const _origDeletePatient = deletePatient;
+function deletePatient(id) {
+  const pt = patients.find(p=>p.id===id);
+  if (!confirm(`Remove ${pt.name} from pipeline?`)) return;
+  logAudit({ patientId:id, patientName:pt.name, action:'Removed', detail:'Patient removed from pipeline', by:'Dr. Rockhead', notes:'' });
+  patients = patients.filter(p=>p.id!==id);
+  dbDeletePatient(id);
+  closeModal();
+  renderPipeline();
+  toast(`${pt.name} removed`);
+}
+
+// Patch saveEdits to sync after save
+const _origSaveEdits = saveEdits;
+function saveEdits(id) {
+  const pt = patients.find(p=>p.id===id);
+  const changes = [];
+
+  const name    = document.getElementById('ep_name')?.value?.trim();
+  const dob     = document.getElementById('ep_dob')?.value||'';
+  const email   = document.getElementById('ep_email')?.value?.trim()||'';
+  const phone   = document.getElementById('ep_phone')?.value?.trim()||'';
+  const address = document.getElementById('ep_address')?.value?.trim()||'';
+  const nokName = document.getElementById('ep_nokname')?.value?.trim()||'';
+  const nokRel  = document.getElementById('ep_nokrel')?.value?.trim()||'';
+  const nokPh   = document.getElementById('ep_nokphone')?.value?.trim()||'';
+  const proc    = document.getElementById('ep_proc')?.value?.trim();
+  const urg     = document.getElementById('ep_urg')?.value;
+  const ins     = document.getElementById('ep_ins')?.value;
+  const insNum  = document.getElementById('ep_insnum')?.value?.trim()||'';
+  const ref     = document.getElementById('ep_ref')?.value?.trim();
+  const note    = document.getElementById('ep_note')?.value?.trim();
+
+  if (name && name!==pt.name)           { changes.push(`Name: ${pt.name}→${name}`);           pt.name=name; }
+  if (dob!==(pt.dob||''))               { changes.push(`DOB updated`);                         pt.dob=dob; }
+  if (email!==(pt.email||''))           { changes.push(`Email updated`);                       pt.email=email; }
+  if (phone!==(pt.phone||''))           { changes.push(`Phone updated`);                       pt.phone=phone; }
+  if (address!==(pt.address||''))       { changes.push(`Address updated`);                     pt.address=address; }
+  if (nokName!==(pt.nokName||''))       { changes.push(`NOK: ${nokName}`);                     pt.nokName=nokName; }
+  if (nokRel!==(pt.nokRelation||''))    { pt.nokRelation=nokRel; }
+  if (nokPh!==(pt.nokPhone||''))        { pt.nokPhone=nokPh; }
+  if (proc && proc!==pt.procedure)      { changes.push(`Procedure: ${pt.procedure}→${proc}`); pt.procedure=proc; }
+  if (urg!==pt.urgency)                 { changes.push(`Urgency: ${urg}`);                     pt.urgency=urg; }
+  if (ins!==pt.insurer)                 { changes.push(`Insurer: ${ins}`);                     pt.insurer=ins; }
+  if (insNum!==(pt.insuranceNumber||'')){ changes.push(`Insurance No: ${insNum}`);              pt.insuranceNumber=insNum; }
+  if (ref!==(pt.referredBy||''))        { changes.push(`Referral: ${ref}`);                    pt.referredBy=ref; }
+
+  if (ins !== 'Self-Pay' && document.getElementById('pa_status')) {
+    const pa = pt.preauth || { status:'notsent', sentDate:'', responseDate:'', refNumber:'', responseNotes:'', history:[] };
+    const newStatus = document.getElementById('pa_status')?.value || 'notsent';
+    const newSent   = document.getElementById('pa_sent')?.value   || '';
+    const newResp   = document.getElementById('pa_resp')?.value   || '';
+    const newRef    = document.getElementById('pa_ref')?.value?.trim()   || '';
+    const newNotes  = document.getElementById('pa_notes')?.value?.trim() || '';
+    const today     = new Date().toISOString().slice(0,10);
+    if (newStatus !== pa.status) {
+      changes.push(`Pre-auth: ${pa.status}→${newStatus}`);
+      pa.history = pa.history || [];
+      const actionLabel = {approved:'Approved',declined:'Declined',pending:'Sent',resubmit:'Resubmitted',notsent:'Reset'}[newStatus]||newStatus;
+      pa.history.push({ action:actionLabel, date:today, note:newNotes||'' });
+      if (newStatus==='pending' && !newSent)                             { pa.sentDate=today; }
+      if ((newStatus==='approved'||newStatus==='declined') && !newResp) { pa.responseDate=today; }
+    }
+    if (newSent !== pa.sentDate)       { pa.sentDate=newSent; }
+    if (newResp !== pa.responseDate)   { pa.responseDate=newResp; }
+    if (newRef  !== pa.refNumber)      { changes.push(`Auth ref: ${newRef}`); pa.refNumber=newRef; }
+    pa.responseNotes = newNotes;
+    pa.status = newStatus;
+    pt.preauth = pa;
+  }
+
+  if (changes.length) {
+    logAudit({ patientId:id, patientName:pt.name, action:'Edited', detail:changes.join('; '), by:'Dr. Rockhead', notes:note||'' });
+  } else if (note) {
+    logAudit({ patientId:id, patientName:pt.name, action:'Note', detail:'Clinical note added', by:'Dr. Rockhead', notes:note });
+    pt.notes = note;
+  }
+
+  dbUpdatePatient(pt).then(()=> {
+    toast('✓ Patient saved to cloud');
+    renderPipeline();
+  });
+  closeModal();
+}
+
+// Patch addNote to sync
+const _origAddNote = addNote;
+function addNote(id) {
+  const pt = patients.find(p=>p.id===id);
+  const note = document.getElementById('ep_note')?.value?.trim();
+  if (!note) return toast('Enter a note first');
+  logAudit({ patientId:id, patientName:pt.name, action:'Note', detail:'Clinical note added', by:'Dr. Rockhead', notes:note });
+  pt.notes = note;
+  dbUpdatePatient(pt);
+  toast('Note saved');
+  openPatientModal(id);
+}
+
+// Status indicator
+function setConnStatus(state) {
+  const el = document.getElementById('connStatus');
+  if (!el) return;
+  const map = {
+    loading: ['⟳ Connecting…', '#ffb74d'],
+    online:  ['● Cloud Sync On', '#2ecc71'],
+    error:   ['⚠ Offline', '#ef9a9a'],
+  };
+  el.textContent = map[state][0];
+  el.style.color = map[state][1];
+}
+
+// Auto-refresh every 30 seconds
+setInterval(async () => {
+  try {
+    const supa = getSupaClient();
+    if (!supa) return;
+    const { data: rows, error } = await supa.from('patients').select('*').order('added_at', { ascending: true });
+    if (error || !rows) return;
+    patients = rows.map(rowToPt);
+    renderPipeline();
+  } catch(e) {}
+}, 30000);
+
+// ═══════════════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════════════
+let currentMsgPt = null;
+let currentMsgType = 'patient'; // 'patient' or 'team'
+let currentMsgChannel = 'wa'; // 'wa' or 'email'
+
+function getReminderItems() {
+  const items = [];
+  const today = Date.now();
+
+  patients.forEach(pt => {
+    if (pt.stage === 'postop') return; // completed cases don't need reminders
+
+    // 1. Outstanding investigations
+    const invs = pt.investigations || [];
+    const orderedNotResulted = invs.filter(i => i.ordered && i.status === 'pending');
+    if (orderedNotResulted.length > 0) {
+      items.push({
+        pt, type:'investigations',
+        reason:`${orderedNotResulted.length} investigation${orderedNotResulted.length>1?'s':''} ordered but not yet resulted`,
+        detail: orderedNotResulted.map(i=>i.name).join(', '),
+        priority:'amber'
+      });
+    }
+
+    // 2. Abnormal investigations
+    const abnormal = invs.filter(i => i.status === 'abnormal');
+    if (abnormal.length > 0) {
+      items.push({
+        pt, type:'abnormal',
+        reason:`⚠ Abnormal result requiring review`,
+        detail: abnormal.map(i=>i.name).join(', '),
+        priority:'red'
+      });
+    }
+
+    // 3. Overdue pre-auth (>5 days no response)
+    const pa = pt.preauth || {};
+    if (pa.status === 'pending' && pa.sentDate && pt.insurer !== 'Self-Pay') {
+      const daysWaiting = Math.floor((today - new Date(pa.sentDate).getTime()) / 86400000);
+      if (daysWaiting > 5) {
+        items.push({
+          pt, type:'preauth',
+          reason:`Pre-auth sent ${daysWaiting} days ago — no response from ${pt.insurer}`,
+          detail:`Ref: ${pa.refNumber||'—'} · Sent: ${pa.sentDate}`,
+          priority:'red'
+        });
+      }
+    }
+
+    // 4. Pre-auth not sent for insurance patients in workup/insurance stage
+    if ((pt.stage === 'workup' || pt.stage === 'insurance') && pt.insurer !== 'Self-Pay' && (!pa.status || pa.status === 'notsent')) {
+      items.push({
+        pt, type:'preauth_notsent',
+        reason:`Pre-authorisation not yet sent to ${pt.insurer}`,
+        detail:`Patient is at ${stageLabel(pt.stage)} stage`,
+        priority:'amber'
+      });
+    }
+
+    // 5. Stalled >7 days in same stage
+    const daysStalled = daysInStage(pt);
+    if (daysStalled > 7 && pt.stage !== 'completed') {
+      items.push({
+        pt, type:'stalled',
+        reason:`No progress for ${daysStalled} days`,
+        detail:`Stuck at: ${stageLabel(pt.stage)}`,
+        priority:'amber'
+      });
+    }
+  });
+
+  // Sort: red first, then amber
+  return items.sort((a,b) => (a.priority==='red'?0:1) - (b.priority==='red'?0:1));
+}
+
+function genPatientMsg(pt, type) {
+  const name = pt.name.split(' ')[0];
+  const msgs = {
+    investigations: `Dear ${name},\n\nThis is a courtesy reminder from Amadeo Medical Group regarding your upcoming procedure: ${pt.procedure}.\n\nWe note that some of your pre-operative investigations are still outstanding. Please ensure these are completed as soon as possible, as they are required before your surgery can be scheduled.\n\nPlease contact us at 876-676-5095 if you need assistance.\n\nKind regards,\nAmadeo Medical Group\nDr. C.D. Rockhead`,
+    abnormal: `Dear ${name},\n\nWe have received your investigation results and would like to schedule a review appointment to discuss your findings.\n\nPlease contact us at 876-676-5095 at your earliest convenience.\n\nKind regards,\nAmadeo Medical Group\nDr. C.D. Rockhead`,
+    preauth: `Dear ${name},\n\nWe are following up on your insurance pre-authorisation for your procedure: ${pt.procedure}.\n\nWe have submitted the necessary documentation to ${pt.insurer} and are awaiting their response. We will contact you as soon as we receive confirmation.\n\nFor any queries please call us at 876-676-5095.\n\nKind regards,\nAmadeo Medical Group`,
+    preauth_notsent: `Dear ${name},\n\nThank you for choosing Amadeo Medical Group for your care.\n\nWe are in the process of preparing your insurance pre-authorisation for your procedure: ${pt.procedure}. We will submit this to ${pt.insurer} shortly and keep you informed.\n\nKind regards,\nDr. C.D. Rockhead`,
+    stalled: `Dear ${name},\n\nWe wanted to check in regarding your surgical plan for ${pt.procedure}.\n\nPlease contact us at 876-676-5095 to discuss next steps and confirm your appointment.\n\nKind regards,\nAmadeo Medical Group\nDr. C.D. Rockhead`,
+  };
+  return msgs[type] || msgs.stalled;
+}
+
+function genTeamMsg(pt, type) {
+  const msgs = {
+    investigations: `🔬 OUTSTANDING INVESTIGATIONS\nPatient: ${pt.name} (${pt.id})\nProcedure: ${pt.procedure}\nStage: ${stageLabel(pt.stage)}\n\nThe following investigations are ordered but not yet resulted:\n${(pt.investigations||[]).filter(i=>i.ordered&&i.status==='pending').map(i=>`• ${i.name}`).join('\n')}\n\nPlease follow up with the patient and/or lab.\nAmadeo Medical Group`,
+    abnormal: `⚠ ABNORMAL RESULT — ACTION REQUIRED\nPatient: ${pt.name} (${pt.id})\nProcedure: ${pt.procedure}\n\nAbnormal investigations:\n${(pt.investigations||[]).filter(i=>i.status==='abnormal').map(i=>`• ${i.name}`).join('\n')}\n\nPlease escalate to Dr. Rockhead for review.\nAmadeo Medical Group`,
+    preauth: `🏥 PRE-AUTH OVERDUE — FOLLOW UP REQUIRED\nPatient: ${pt.name} (${pt.id})\nProcedure: ${pt.procedure}\nInsurer: ${pt.insurer}\nRef: ${pt.preauth?.refNumber||'—'}\nSent: ${pt.preauth?.sentDate||'—'}\n\nPlease contact ${pt.insurer} to chase authorisation.\nAmadeo Medical Group`,
+    preauth_notsent: `📋 PRE-AUTH NOT YET SENT\nPatient: ${pt.name} (${pt.id})\nProcedure: ${pt.procedure}\nInsurer: ${pt.insurer}\nMember No: ${pt.insuranceNumber||'—'}\n\nPlease prepare and send pre-auth letter to ${pt.insurer}.\nAmadeo Medical Group`,
+    stalled: `⏱ PATIENT STALLED IN PIPELINE\nPatient: ${pt.name} (${pt.id})\nProcedure: ${pt.procedure}\nCurrent Stage: ${stageLabel(pt.stage)}\nDays in stage: ${daysInStage(pt)}\nPhone: ${pt.phone||'—'}\n\nPlease contact patient and advance to next stage.\nAmadeo Medical Group`,
+  };
+  return msgs[type] || msgs.stalled;
+}
+
+function openMsgModal(ptId, type) {
+  currentMsgPt = patients.find(p=>p.id===ptId);
+  if (!currentMsgPt) return;
+  currentMsgType = 'patient';
+  document.getElementById('msgModalTitle').textContent = `Reminder — ${currentMsgPt.name}`;
+  document.getElementById('msgtab-patient').classList.add('active');
+  document.getElementById('msgtab-team').classList.remove('active');
+  document.getElementById('msgText').value = genPatientMsg(currentMsgPt, type);
+  document.getElementById('msgModal').dataset.reminderType = type;
+  document.getElementById('msgOverlay').classList.add('open');
+}
+
+function switchMsgType(type) {
+  currentMsgType = type;
+  const remType = document.getElementById('msgModal').dataset.reminderType;
+  document.getElementById('msgtab-patient').classList.toggle('active', type==='patient');
+  document.getElementById('msgtab-team').classList.toggle('active', type==='team');
+  document.getElementById('msgText').value = type==='patient'
+    ? genPatientMsg(currentMsgPt, remType)
+    : genTeamMsg(currentMsgPt, remType);
+}
+
+function sendWhatsApp() {
+  const msg = document.getElementById('msgText').value;
+  const phone = currentMsgType==='patient' ? (currentMsgPt.phone||'').replace(/[^0-9]/g,'') : '';
+  const url = phone
+    ? `https://wa.me/1876${phone.slice(-7)}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+  logAudit({ patientId:currentMsgPt.id, patientName:currentMsgPt.name, action:'Reminder', detail:`WhatsApp reminder sent (${currentMsgType})`, by:'Dr. Rockhead', notes:'' });
+  closeMsgModal();
+  toast('WhatsApp opened');
+}
+
+function sendEmail() {
+  const msg = document.getElementById('msgText').value;
+  const to = currentMsgType==='patient' ? (currentMsgPt.email||'') : '';
+  const subject = encodeURIComponent(`Amadeo Medical Group — ${currentMsgPt.name}`);
+  const body = encodeURIComponent(msg);
+  window.open(`mailto:${to}?subject=${subject}&body=${body}`, '_blank');
+  logAudit({ patientId:currentMsgPt.id, patientName:currentMsgPt.name, action:'Reminder', detail:`Email reminder sent (${currentMsgType})`, by:'Dr. Rockhead', notes:'' });
+  closeMsgModal();
+  toast('Email opened');
+}
+
+function closeMsgModal() {
+  const el = document.getElementById('msgOverlay');
+  if (el) el.classList.remove('open');
+}
+function msgOverlayClick(e) {
+  if (e.target === document.getElementById('msgOverlay')) closeMsgModal();
+}
+
+// ── INIT ──
+dbLoadAll();
+
+function renderReminders() {
+  const items = getReminderItems();
+  const el = document.getElementById('remindersContent');
+
+  const redItems   = items.filter(i=>i.priority==='red');
+  const amberItems = items.filter(i=>i.priority==='amber');
+
+  function renderItem(item) {
+    return `<div class="rem-card">
+      <div class="rem-card-left">
+        <div class="rem-patient">${item.pt.name}
+          <span style="font-size:0.65rem;color:var(--muted);font-weight:400;margin-left:6px">${item.pt.id}</span>
+        </div>
+        <div class="rem-id">${item.pt.procedure} · ${item.pt.phone||'No phone'} · ${item.pt.insurer}</div>
+        <div class="rem-reason">${item.priority==='red'?'🔴':'🟡'} ${item.reason}</div>
+        <div class="rem-detail">${item.detail}</div>
+      </div>
+      <div class="rem-actions">
+        <button class="btn-wa" onclick="openMsgModal('${item.pt.id}','${item.type}')">📱 WhatsApp / Email</button>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = `
+    ${redItems.length ? `
+    <div class="rem-section">
+      <div class="rem-section-title">🔴 Urgent — Immediate Action Required (${redItems.length})</div>
+      ${redItems.map(renderItem).join('')}
+    </div>` : ''}
+
+    ${amberItems.length ? `
+    <div class="rem-section">
+      <div class="rem-section-title">🟡 Attention Needed (${amberItems.length})</div>
+      ${amberItems.map(renderItem).join('')}
+    </div>` : ''}
+
+    ${!items.length ? `<div class="rem-empty">✅ All patients are on track — no reminders needed right now!</div>` : ''}
+  `;
+}
+
+// ═══════════════════════════════════════════════
+// RESULTS UPLOAD
+// ═══════════════════════════════════════════════
+async function uploadResult(ptId, input) {
+  const pt = patients.find(p=>p.id===ptId);
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const inv  = document.getElementById(`resultInvSelect_${ptId}`)?.value || 'General';
+  if (!inv) return toast('Please select an investigation first');
+
+  const safeFilename = `${ptId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  const progressBar  = document.getElementById(`uploadProgress_${ptId}`);
+  const progressFill = document.getElementById(`uploadProgressFill_${ptId}`);
+
+  if (progressBar)  progressBar.style.display = 'block';
+  if (progressFill) progressFill.style.width  = '30%';
+
+  try {
+    const res = await fetch(`${SUPA_URL}/storage/v1/object/results/${safeFilename}`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPA_KEY,
+        'Authorization': 'Bearer ' + SUPA_KEY,
+        'Content-Type': file.type || 'application/octet-stream',
+        'x-upsert': 'true',
+      },
+      body: file,
+    });
+
+    if (!res.ok) throw new Error(await res.text());
+    if (progressFill) progressFill.style.width = '80%';
+
+    const publicUrl = `${SUPA_URL}/storage/v1/object/public/results/${safeFilename}`;
+
+    if (!pt.results) pt.results = [];
+    const entry = {
+      filename: file.name,
+      storagePath: safeFilename,
+      url: publicUrl,
+      investigation: inv,
+      uploadedAt: new Date().toLocaleDateString('en-JM',{day:'2-digit',month:'short',year:'numeric'}),
+    };
+    pt.results.push(entry);
+    await dbUpdatePatient(pt);
+    logAudit({ patientId:ptId, patientName:pt.name, action:'Result Uploaded', detail:`${inv}: ${file.name}`, by:'Dr. Rockhead', notes:'' });
+
+    if (progressFill) progressFill.style.width = '100%';
+    setTimeout(()=>{ if(progressBar) progressBar.style.display='none'; }, 600);
+
+    const listEl  = document.getElementById(`resultList_${ptId}`);
+    const countEl = document.getElementById(`resultsCount_${ptId}`);
+    if (countEl) countEl.textContent = `${pt.results.length} file${pt.results.length!==1?'s':''}`;
+    if (listEl) {
+      listEl.innerHTML = pt.results.map(r=>`
+        <div class="result-item">
+          <div class="result-item-icon">📄</div>
+          <div class="result-item-info">
+            <div class="result-item-name">${r.investigation||'Report'} — ${r.filename}</div>
+            <div class="result-item-meta">Uploaded ${r.uploadedAt||'—'}</div>
+          </div>
+          <div class="result-item-actions">
+            <a class="btn-result-view" href="${r.url}" target="_blank">👁 View</a>
+            <a class="btn-result-dl" href="${r.url}" download="${r.filename}">⬇ Download</a>
+            <button class="btn-result-del" onclick="deleteResult('${ptId}','${r.filename}')">✕</button>
+          </div>
+        </div>`).join('');
+    }
+    toast(`✓ ${file.name} uploaded`);
+    input.value = '';
+  } catch(e) {
+    console.error('Upload error:', e);
+    toast('⚠ Upload failed — check connection');
+    if (progressBar) progressBar.style.display = 'none';
+  }
+}
+
+async function deleteResult(ptId, filename) {
+  const pt = patients.find(p=>p.id===ptId);
+  if (!confirm(`Remove ${filename}?`)) return;
+  const entry = (pt.results||[]).find(r=>r.filename===filename);
+  if (!entry) return;
+  try {
+    await fetch(`${SUPA_URL}/storage/v1/object/results/${entry.storagePath}`, {
+      method: 'DELETE',
+      headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY },
+    });
+  } catch(e) { console.error('Delete storage error:', e); }
+  pt.results = pt.results.filter(r=>r.filename!==filename);
+  await dbUpdatePatient(pt);
+  logAudit({ patientId:ptId, patientName:pt.name, action:'Result Deleted', detail:filename, by:'Dr. Rockhead', notes:'' });
+  toast(`${filename} removed`);
+  openPatientModal(ptId);
+}
+
+// ── INIT ──
+dbLoadAll();
+</script>
+</body>
+</html>
